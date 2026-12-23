@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: write
 jobs:
   build:
@@ -33,11 +33,12 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check edge-tts
           python generate_audio.py
-      - name: Add Android platform and synchronize web app
+          # Resume pass: existing MP3s are skipped and any missing files, including Russian, are retried.
+          python generate_audio.py
+      - name: Add Android platform
         shell: bash
         run: |
           if [ ! -d android ]; then npx cap add android; fi
-          npx cap sync android
       - name: Set Android SDK versions, app version, AdMob test ID, and release signing config
         shell: bash
         run: |
@@ -76,7 +77,7 @@ jobs:
           default = android[d0 + 1:d1]
           for key in ('minSdk', 'minSdkVersion', 'targetSdk', 'targetSdkVersion', 'versionCode', 'versionName'):
               default = re.sub(r'(?m)^\s*' + key + r'\s+[^\n]+\n?', '', default)
-          default = '\n        minSdkVersion 24\n        targetSdkVersion 35\n        versionCode 1\n        versionName "1.0.0"\n' + default
+          default = '\n        minSdkVersion 24\n        targetSdkVersion 35\n        versionCode 2\n        versionName "1.0.1"\n' + default
           android = android[:d0 + 1] + default + android[d1:]
           text = text[:a0 + 1] + android + text[a1:]
           if 'apply from: "release-signing.gradle"' not in text:
@@ -102,6 +103,9 @@ jobs:
 
           manifest = Path('android/app/src/main/AndroidManifest.xml')
           xml = manifest.read_text(encoding='utf-8')
+          billing_permission = '<uses-permission android:name="com.android.vending.BILLING" />'
+          if billing_permission not in xml:
+              xml = re.sub(r'(<manifest\\b[^>]*>)', r'\\1\\n    ' + billing_permission, xml, count=1)
           key = 'com.google.android.gms.ads.APPLICATION_ID'
           xml = re.sub(r'\s*<meta-data\s+android:name="' + re.escape(key) + r'"[^>]*/>', '', xml)
           meta = '        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713" />\n'
@@ -114,6 +118,8 @@ jobs:
               w = re.sub(r'gradle-[0-9.]+-(?:bin|all)\.zip', 'gradle-8.7-bin.zip', w)
               wrapper.write_text(w, encoding='utf-8')
           PY
+      - name: Synchronize Capacitor Android plugins
+        run: npx cap sync android
       - name: Decode release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -137,3 +143,11 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
+      - name: Publish v1.0.1 GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.1
+          target_commitish: main
+          name: ClinicBridge v1.0.1
+          generate_release_notes: true
+          files: android/app/build/outputs/bundle/release/app-release.aab
