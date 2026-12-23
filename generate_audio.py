@@ -18,7 +18,7 @@ VOICES = {
     "zh": "zh-CN-XiaoxiaoNeural",
     "vi": "vi-VN-HoaiMyNeural",
     "ar": "ar-SA-ZariyahNeural",
-    "tl": "tl-PH-BlessicaNeural",
+    "tl": "fil-PH-BlessicaNeural",
     "fr": "fr-FR-DeniseNeural",
     "pt": "pt-BR-FranciscaNeural",
     "ru": "ru-RU-SvetlanaNeural",
@@ -56,7 +56,9 @@ async def generate_one(path: Path, text: str, voice: str):
     last_error = None
     for attempt in range(1, 4):  # initial try plus two retries
         try:
-            await edge_tts.Communicate(text=text, voice=voice, rate="-3%", volume="+0%", pitch="+0Hz").save(str(path))
+            await edge_tts.Communicate(
+                text=text, voice=voice, rate="-3%", volume="+0%", pitch="+0Hz"
+            ).save(str(path))
             return True
         except Exception as exc:  # edge-tts/network errors vary by platform
             last_error = exc
