@@ -56,16 +56,21 @@ async def generate_one(path: Path, text: str, voice: str):
     last_error = None
     for attempt in range(1, 4):  # initial try plus two retries
         try:
-            await edge_tts.Communicate(
+            communicate = edge_tts.Communicate(
                 text=text, voice=voice, rate="-3%", volume="+0%", pitch="+0Hz"
-            ).save(str(path))
+            )
+            await asyncio.wait_for(communicate.save(str(path)), timeout=20)
             return True
-        except Exception as exc:  # edge-tts/network errors vary by platform
+        except Exception as exc:
             last_error = exc
-            print(f"  Retry {attempt}/2 failed for {path.name}: {exc}")
+            print(f"  Attempt {attempt}/3 failed for {path.name}: {exc}", flush=True)
+            path.unlink(missing_ok=True)
             if attempt < 3:
                 await asyncio.sleep(attempt * 2)
-    print(f"  ERROR: giving up on {path}: {last_error}")
+    print(
+        f"  WARNING: audio unavailable for {path}; app speech fallback will be used: {last_error}",
+        flush=True,
+    )
     return False
 
 
@@ -78,17 +83,18 @@ async def main():
             path = AUDIO_ROOT / code / f"{item['id']}.mp3"
             if path.is_file() and path.stat().st_size > 0:
                 skipped += 1
-                print(f"[{completed + skipped + failed}/{total}] SKIP {code}/{path.name}")
+                print(f"[{completed + skipped + failed}/{total}] SKIP {code}/{path.name}", flush=True)
                 continue
             done = completed + skipped + failed + 1
-            print(f"[{done}/{total}] Creating {code}/{path.name} ({voice})")
+            print(f"[{done}/{total}] Creating {code}/{path.name} ({voice})", flush=True)
             if await generate_one(path, item["t"][code], voice):
                 completed += 1
             else:
                 failed += 1
-    print(f"Audio generation finished: {completed} created, {skipped} skipped, {failed} failed.")
-    if failed:
-        raise SystemExit(1)
+    print(
+        f"Audio generation finished: {completed} created, {skipped} skipped, {failed} unavailable; app speech fallback remains available.",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":
