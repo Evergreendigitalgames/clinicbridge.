@@ -105,7 +105,7 @@ jobs:
           xml = manifest.read_text(encoding='utf-8')
           billing_permission = '<uses-permission android:name="com.android.vending.BILLING" />'
           if billing_permission not in xml:
-              xml = re.sub(r'(<manifest\\b[^>]*>)', r'\\1\\n    ' + billing_permission, xml, count=1)
+              xml = re.sub(r'(<manifest\b[^>]*>)', r'\1\n    ' + billing_permission, xml, count=1)
           key = 'com.google.android.gms.ads.APPLICATION_ID'
           xml = re.sub(r'\s*<meta-data\s+android:name="' + re.escape(key) + r'"[^>]*/>', '', xml)
           meta = '        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713" />\n'
