@@ -72,12 +72,12 @@ jobs:
           a0, a1 = block_span(text, 'android')
           android = text[a0 + 1:a1]
           android = re.sub(r'(?m)^\s*compileSdk(?:Version)?\s+[^\n]+\n?', '', android)
-          android = '\n    compileSdkVersion 35\n' + android
+          android = '\n    compileSdkVersion 36\n' + android
           d0, d1 = block_span(android, 'defaultConfig')
           default = android[d0 + 1:d1]
           for key in ('minSdk', 'minSdkVersion', 'targetSdk', 'targetSdkVersion', 'versionCode', 'versionName'):
               default = re.sub(r'(?m)^\s*' + key + r'\s+[^\n]+\n?', '', default)
-          default = '\n        minSdkVersion 24\n        targetSdkVersion 35\n        versionCode 4\n        versionName "1.0.3"\n' + default
+          default = '\n        minSdkVersion 24\n        targetSdkVersion 36\n        versionCode 5\n        versionName "1.0.4"\n' + default
           android = android[:d0 + 1] + default + android[d1:]
           text = text[:a0 + 1] + android + text[a1:]
           if 'apply from: "release-signing.gradle"' not in text:
@@ -137,7 +137,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew bundleRelease
       - name: Prepare versioned release asset
-        run: cp android/app/build/outputs/bundle/release/app-release.aab android/app/build/outputs/bundle/release/clinicbridge-v1.0.3.aab
+        run: cp android/app/build/outputs/bundle/release/app-release.aab android/app/build/outputs/bundle/release/clinicbridge-v1.0.4.aab
       - name: Upload ClinicBridge release bundle
         uses: actions/upload-artifact@v4
         with:
@@ -145,11 +145,11 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
-      - name: Publish v1.0.3 GitHub Release
+      - name: Publish v1.0.4 GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.3
+          tag_name: v1.0.4
           target_commitish: main
-          name: ClinicBridge v1.0.3
+          name: ClinicBridge v1.0.4
           generate_release_notes: true
-          files: android/app/build/outputs/bundle/release/clinicbridge-v1.0.3.aab
+          files: android/app/build/outputs/bundle/release/clinicbridge-v1.0.4.aab
