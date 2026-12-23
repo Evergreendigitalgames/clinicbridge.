@@ -1,0 +1,18 @@
+{
+  "appId": "com.evergreendigital.clinicbridge",
+  "appName": "ClinicBridge",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "StatusBar": {
+      "backgroundColor": "#0F5C63",
+      "style": "LIGHT",
+      "overlaysWebView": false
+    },
+    "SplashScreen": {
+      "backgroundColor": "#0F5C63",
+      "showSpinner": false,
+      "launchShowDuration": 1200
+    }
+  }
+}

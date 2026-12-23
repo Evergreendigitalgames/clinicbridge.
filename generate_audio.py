@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Generate ClinicBridge phrase and patient-response MP3s from www/index.html.
+
+Install with: python -m pip install edge-tts
+"""
+import asyncio
+import json
+import re
+from pathlib import Path
+
+import edge_tts
+
+ROOT = Path(__file__).resolve().parent
+INDEX = ROOT / "www" / "index.html"
+AUDIO_ROOT = ROOT / "www" / "audio"
+VOICES = {
+    "es": "es-US-PalomaNeural",
+    "zh": "zh-CN-XiaoxiaoNeural",
+    "vi": "vi-VN-HoaiMyNeural",
+    "ar": "ar-SA-ZariyahNeural",
+    "tl": "tl-PH-BlessicaNeural",
+    "fr": "fr-FR-DeniseNeural",
+    "pt": "pt-BR-FranciscaNeural",
+    "ru": "ru-RU-SvetlanaNeural",
+    "ko": "ko-KR-SunHiNeural",
+    "hi": "hi-IN-SwaraNeural",
+}
+
+
+def load_catalog():
+    html = INDEX.read_text(encoding="utf-8")
+    match = re.search(
+        r'<script\s+type="application/json"\s+id="phrase-data">\s*(.*?)\s*</script>',
+        html,
+        re.DOTALL,
+    )
+    if not match:
+        raise RuntimeError("Could not find #phrase-data JSON in www/index.html")
+    data = json.loads(match.group(1))
+    if data.get("languages") != list(VOICES):
+        raise ValueError("PHRASE_DATA language list does not match VOICES in generate_audio.py")
+    entries = data.get("phrases", []) + data.get("responses", [])
+    if not entries:
+        raise ValueError("Phrase catalog is empty")
+    ids = [item.get("id") for item in entries]
+    if any(not item_id for item_id in ids) or len(ids) != len(set(ids)):
+        raise ValueError("Phrase IDs must be present and unique")
+    for item in entries:
+        if not item.get("en") or any(not item.get("t", {}).get(code) for code in VOICES):
+            raise ValueError(f"Missing English or translation for {item.get('id')}")
+    return entries
+
+
+async def generate_one(path: Path, text: str, voice: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    last_error = None
+    for attempt in range(1, 4):  # initial try plus two retries
+        try:
+            await edge_tts.Communicate(text=text, voice=voice, rate="-3%", volume="+0%", pitch="+0Hz").save(str(path))
+            return True
+        except Exception as exc:  # edge-tts/network errors vary by platform
+            last_error = exc
+            print(f"  Retry {attempt}/2 failed for {path.name}: {exc}")
+            if attempt < 3:
+                await asyncio.sleep(attempt * 2)
+    print(f"  ERROR: giving up on {path}: {last_error}")
+    return False
+
+
+async def main():
+    entries = load_catalog()
+    total = len(entries) * len(VOICES)
+    completed = skipped = failed = 0
+    for code, voice in VOICES.items():
+        for item in entries:
+            path = AUDIO_ROOT / code / f"{item['id']}.mp3"
+            if path.is_file() and path.stat().st_size > 0:
+                skipped += 1
+                print(f"[{completed + skipped + failed}/{total}] SKIP {code}/{path.name}")
+                continue
+            done = completed + skipped + failed + 1
+            print(f"[{done}/{total}] Creating {code}/{path.name} ({voice})")
+            if await generate_one(path, item["t"][code], voice):
+                completed += 1
+            else:
+                failed += 1
+    print(f"Audio generation finished: {completed} created, {skipped} skipped, {failed} failed.")
+    if failed:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

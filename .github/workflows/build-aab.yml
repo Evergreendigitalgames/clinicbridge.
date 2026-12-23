@@ -1,0 +1,140 @@
+name: ClinicBridge Android App Bundle
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install npm packages and bundle native billing bridge
+        run: |
+          npm install
+          npx esbuild src/billing-entry.js --bundle --format=iife --outfile=www/billing.js
+      - name: Generate all phrase audio
+        run: |
+          python -m pip install --disable-pip-version-check edge-tts
+          python generate_audio.py
+      - name: Add Android platform and synchronize web app
+        shell: bash
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+      - name: Set Android SDK versions, app version, AdMob test ID, and release signing config
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle = Path('android/app/build.gradle')
+          text = gradle.read_text(encoding='utf-8')
+
+          def block_span(source, label):
+              m = re.search(r'(?m)^\s*' + re.escape(label) + r'\s*\{', source)
+              if not m:
+                  raise SystemExit(f'Missing {label} block in {gradle}')
+              opening = source.find('{', m.start())
+              depth, quote, escaped = 0, None, False
+              for i in range(opening, len(source)):
+                  ch = source[i]
+                  if quote:
+                      if escaped: escaped = False
+                      elif ch == '\\': escaped = True
+                      elif ch == quote: quote = None
+                      continue
+                  if ch in ('"', "'"): quote = ch
+                  elif ch == '{': depth += 1
+                  elif ch == '}':
+                      depth -= 1
+                      if depth == 0: return opening, i
+              raise SystemExit(f'Unclosed {label} block')
+
+          a0, a1 = block_span(text, 'android')
+          android = text[a0 + 1:a1]
+          android = re.sub(r'(?m)^\s*compileSdk(?:Version)?\s+[^\n]+\n?', '', android)
+          android = '\n    compileSdkVersion 35\n' + android
+          d0, d1 = block_span(android, 'defaultConfig')
+          default = android[d0 + 1:d1]
+          for key in ('minSdk', 'minSdkVersion', 'targetSdk', 'targetSdkVersion', 'versionCode', 'versionName'):
+              default = re.sub(r'(?m)^\s*' + key + r'\s+[^\n]+\n?', '', default)
+          default = '\n        minSdkVersion 24\n        targetSdkVersion 35\n        versionCode 1\n        versionName "1.0.0"\n' + default
+          android = android[:d0 + 1] + default + android[d1:]
+          text = text[:a0 + 1] + android + text[a1:]
+          if 'apply from: "release-signing.gradle"' not in text:
+              text += '\n\napply from: "release-signing.gradle"\n'
+          gradle.write_text(text, encoding='utf-8')
+
+          app = Path('android/app')
+          (app / 'release-signing.gradle').write_text('''
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("release.jks")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release { signingConfig signingConfigs.release }
+              }
+          }
+          ''', encoding='utf-8')
+
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          xml = manifest.read_text(encoding='utf-8')
+          key = 'com.google.android.gms.ads.APPLICATION_ID'
+          xml = re.sub(r'\s*<meta-data\s+android:name="' + re.escape(key) + r'"[^>]*/>', '', xml)
+          meta = '        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713" />\n'
+          xml = re.sub(r'(<application\b[^>]*>)', r'\1\n' + meta.rstrip(), xml, count=1)
+          manifest.write_text(xml, encoding='utf-8')
+
+          wrapper = Path('android/gradle/wrapper/gradle-wrapper.properties')
+          if wrapper.exists():
+              w = wrapper.read_text(encoding='utf-8')
+              w = re.sub(r'gradle-[0-9.]+-(?:bin|all)\.zip', 'gradle-8.7-bin.zip', w)
+              wrapper.write_text(w, encoding='utf-8')
+          PY
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/release.jks
+      - name: Build signed release AAB
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
+          chmod +x ./gradlew
+          ./gradlew bundleRelease
+      - name: Upload ClinicBridge release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClinicBridge-Release-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30

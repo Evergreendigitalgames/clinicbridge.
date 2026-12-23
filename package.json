@@ -1,0 +1,19 @@
+{
+  "name": "clinicbridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first visual clinic phrasebook for medical assistants",
+  "scripts": {
+    "build:billing": "esbuild src/billing-entry.js --bundle --format=iife --outfile=www/billing.js"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^6.0.0",
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "capacitor-plugin-cdv-purchase": "^13.11.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "esbuild": "^0.24.0"
+  }
+}
