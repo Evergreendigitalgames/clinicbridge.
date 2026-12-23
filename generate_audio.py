@@ -65,6 +65,11 @@ async def generate_one(path: Path, text: str, voice: str):
             last_error = exc
             print(f"  Attempt {attempt}/3 failed for {path.name}: {exc}", flush=True)
             path.unlink(missing_ok=True)
+            # Edge TTS close-code 1006 is a service disconnect. Retrying that
+            # same connection failure only delays the build; let the per-language
+            # circuit breaker decide whether to try a later phrase.
+            if "close code 1006" in str(exc).lower():
+                break
             if attempt < 3:
                 await asyncio.sleep(attempt * 2)
     print(
