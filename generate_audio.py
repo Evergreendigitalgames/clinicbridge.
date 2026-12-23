@@ -79,18 +79,37 @@ async def main():
     total = len(entries) * len(VOICES)
     completed = skipped = failed = 0
     for code, voice in VOICES.items():
+        consecutive_failures = 0
+        voice_circuit_open = False
         for item in entries:
             path = AUDIO_ROOT / code / f"{item['id']}.mp3"
             if path.is_file() and path.stat().st_size > 0:
                 skipped += 1
                 print(f"[{completed + skipped + failed}/{total}] SKIP {code}/{path.name}", flush=True)
                 continue
+            if voice_circuit_open:
+                skipped += 1
+                print(
+                    f"[{completed + skipped + failed}/{total}] SKIP {code}/{path.name} "
+                    "(voice unavailable; using app speech fallback)",
+                    flush=True,
+                )
+                continue
             done = completed + skipped + failed + 1
             print(f"[{done}/{total}] Creating {code}/{path.name} ({voice})", flush=True)
             if await generate_one(path, item["t"][code], voice):
                 completed += 1
+                consecutive_failures = 0
             else:
                 failed += 1
+                consecutive_failures += 1
+                if consecutive_failures >= 2:
+                    voice_circuit_open = True
+                    print(
+                        f"  WARNING: {code} neural voice failed twice consecutively; "
+                        "skipping remaining files for this language.",
+                        flush=True,
+                    )
     print(
         f"Audio generation finished: {completed} created, {skipped} skipped, {failed} unavailable; app speech fallback remains available.",
         flush=True,
