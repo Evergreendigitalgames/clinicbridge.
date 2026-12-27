@@ -27,6 +27,19 @@ VOICES = {
 }
 
 
+RUSSIAN_NUMBERS = ("ноль", "один", "два", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять", "десять")
+RUSSIAN_BACKUP = "ru-RU-DmitryNeural"
+
+
+def pain_text(data, lang, number):
+    label = data["pain"][lang][number]
+    if lang == "ru":
+        amount = RUSSIAN_NUMBERS[number].capitalize()
+        description = label if label.endswith(" боль") else label + " боль"
+        return f"{amount}. Боли нет." if not number else f"{amount}. {description}."
+    return f"{number}, {label}"
+
+
 def load_catalog():
     html = INDEX.read_text(encoding="utf-8")
     match = re.search(
@@ -42,7 +55,7 @@ def load_catalog():
     entries = data.get("phrases", []) + data.get("responses", [])
     for number in range(11):
         entries.append({"id": f"pain_{number}", "en": str(number),
-                        "t": {lang: f"{number}, {data['pain'][lang][number]}" for lang in VOICES}})
+                        "t": {lang: pain_text(data, lang, number) for lang in VOICES}})
     for name, labels in data["body"].items():
         entries.append({"id": "body_" + name.replace(" ", "_"), "en": name, "t": labels})
     if len(entries) != 42:
@@ -74,15 +87,14 @@ async def generate_one(path: Path, text: str, voice: str):
             last_error = exc
             print(f"  Attempt {attempt}/3 failed for {path.name}: {exc}", flush=True)
             path.with_suffix(".part").unlink(missing_ok=True)
-            # Edge TTS close-code 1006 is a service disconnect. Retrying that
-            # same connection failure only delays the build; let the per-language
-            # circuit breaker decide whether to try a later phrase.
-            if "close code 1006" in str(exc).lower():
-                break
+            # Keep the same locale and the same words if the primary voice disconnects.
+            if voice == VOICES["ru"]:
+                voice = RUSSIAN_BACKUP
+                print(f"  Retrying in Russian with {voice}", flush=True)
             if attempt < 3:
                 await asyncio.sleep(attempt * 2)
     print(
-        f"  WARNING: audio unavailable for {path}; app speech fallback will be used: {last_error}",
+        f"  WARNING: audio unavailable for {path}; will retry during the resume pass: {last_error}",
         flush=True,
     )
     return False
@@ -92,39 +104,22 @@ async def main():
     entries = load_catalog()
     total = len(entries) * len(VOICES)
     completed = skipped = failed = 0
+
     async def language(code, voice):
         nonlocal completed, skipped, failed
-        consecutive_failures = 0
-        voice_circuit_open = False
         for item in entries:
             path = AUDIO_ROOT / code / f"{item['id']}.mp3"
             if path.is_file() and path.stat().st_size > 0:
                 skipped += 1
                 print(f"[{completed + skipped + failed}/{total}] SKIP {code}/{path.name}", flush=True)
                 continue
-            if voice_circuit_open:
-                skipped += 1
-                print(
-                    f"[{completed + skipped + failed}/{total}] SKIP {code}/{path.name} "
-                    "(voice unavailable; using app speech fallback)",
-                    flush=True,
-                )
-                continue
             done = completed + skipped + failed + 1
             print(f"[{done}/{total}] Creating {code}/{path.name} ({voice})", flush=True)
             if await generate_one(path, item["t"][code], voice):
                 completed += 1
-                consecutive_failures = 0
             else:
                 failed += 1
-                consecutive_failures += 1
-                if consecutive_failures >= 2:
-                    voice_circuit_open = True
-                    print(
-                        f"  WARNING: {code} neural voice failed twice consecutively; "
-                        "skipping remaining files for this language.",
-                        flush=True,
-                    )
+
     # Limit parallelism to avoid overwhelming the speech service.
     semaphore = asyncio.Semaphore(3)
 
@@ -134,7 +129,7 @@ async def main():
 
     await asyncio.gather(*(render(code, voice) for code, voice in VOICES.items()))
     print(
-        f"Audio generation finished: {completed} created, {skipped} skipped, {failed} unavailable; app speech fallback remains available.",
+        f"Audio generation finished: {completed} created, {skipped} skipped, {failed} unavailable.",
         flush=True,
     )
 
