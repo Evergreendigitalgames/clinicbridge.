@@ -39,7 +39,11 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check edge-tts
           python generate_audio.py
-          # Resume pass: existing MP3s are skipped and any missing files, including Russian, are retried.
+          if [ "$(find www/audio/ru -name '*.mp3' | wc -l)" -lt 42 ]; then
+            python -m pip install --disable-pip-version-check piper-tts==1.9.2 lameenc==1.9.0
+            python russian_audio.py
+          fi
+          # Retry any missing recordings. Never replace a complete clip.
           python generate_audio.py
           python tests/check_audio.py
       - name: Add Android platform

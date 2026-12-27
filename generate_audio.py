@@ -88,13 +88,15 @@ async def generate_one(path: Path, text: str, voice: str):
             print(f"  Attempt {attempt}/3 failed for {path.name}: {exc}", flush=True)
             path.with_suffix(".part").unlink(missing_ok=True)
             # Keep the same locale and the same words if the primary voice disconnects.
+            if voice == RUSSIAN_BACKUP:
+                break
             if voice == VOICES["ru"]:
                 voice = RUSSIAN_BACKUP
                 print(f"  Retrying in Russian with {voice}", flush=True)
             if attempt < 3:
                 await asyncio.sleep(attempt * 2)
     print(
-        f"  WARNING: audio unavailable for {path}; will retry during the resume pass: {last_error}",
+        f"  WARNING: audio unavailable for {path}; fallback required: {last_error}",
         flush=True,
     )
     return False
@@ -107,11 +109,15 @@ async def main():
 
     async def language(code, voice):
         nonlocal completed, skipped, failed
+        local_russian = False
         for item in entries:
             path = AUDIO_ROOT / code / f"{item['id']}.mp3"
             if path.is_file() and path.stat().st_size > 0:
                 skipped += 1
                 print(f"[{completed + skipped + failed}/{total}] SKIP {code}/{path.name}", flush=True)
+                continue
+            if local_russian:
+                skipped += 1
                 continue
             done = completed + skipped + failed + 1
             print(f"[{done}/{total}] Creating {code}/{path.name} ({voice})", flush=True)
@@ -119,6 +125,9 @@ async def main():
                 completed += 1
             else:
                 failed += 1
+                if code == "ru":
+                    print("Both cloud voices unavailable. Deferring remaining Russian clips to Piper.")
+                    local_russian = True
 
     # Limit parallelism to avoid overwhelming the speech service.
     semaphore = asyncio.Semaphore(3)
