@@ -1,63 +1,137 @@
-import * as CdvPurchase from 'capacitor-plugin-cdv-purchase';
+import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { Platform, ProductType, PurchasePlugin, store } from 'capacitor-plugin-cdv-purchase';
 import { AdMob, BannerAdSize, BannerAdPosition } from '@capacitor-community/admob';
 
 const PRODUCT_ID = 'clinicbridge_pro_unlock';
 const TEST_BANNER_ID = 'ca-app-pub-3940256099942544/6300978111';
-const store = CdvPurchase.store;
-const nativeAndroid = () => Boolean(window.Capacitor?.isNativePlatform?.() && (window.Capacitor?.getPlatform?.() === 'android' || window.Capacitor?.platform === 'android'));
-let initialized = false;
+const PLAY = Platform.GOOGLE_PLAY;
+const PURCHASED = 1; // BillingClient Purchase.PurchaseState.PURCHASED
+const isNative = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+let startup, pendingRestore, activeToken, onChange;
+let adsReady, showingBanner = false;
+const isPro = () => !!activeToken;
 
-function setPro(value = true, notify = true) {
-  if (value) localStorage.setItem('clinicbridge_pro_unlocked', 'true');
-  if (value) AdMob.removeBanner().catch(() => {});
-  if (notify) window.ClinicBridgeApp?.onProUnlocked?.();
-  return Boolean(value);
-}
-
-async function showAdIfNeeded() {
-  if (!nativeAndroid() || localStorage.getItem('clinicbridge_pro_unlocked') === 'true') return;
+async function syncBanner() {
+  if (!isNative()) return;
+  document.body.classList.toggle('ad-supported', !isPro());
+  if (isPro()) {
+    await AdMob.removeBanner().catch(() => {});
+    return;
+  }
+  if (showingBanner) return;
+  showingBanner = true;
   try {
-    await AdMob.initialize({ initializeForTesting: true });
-    await AdMob.showBanner({ adId: TEST_BANNER_ID, adSize: BannerAdSize.BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin: 0, isTesting: true });
-  } catch (error) {
-    console.warn('ClinicBridge test banner unavailable:', error);
+    adsReady ??= AdMob.initialize({ initializeForTesting: true });
+    await adsReady;
+    if (isPro()) return;
+    await AdMob.showBanner({
+      adId: TEST_BANNER_ID, adSize: BannerAdSize.BANNER,
+      position: BannerAdPosition.BOTTOM_CENTER, margin: 0, isTesting: true
+    });
+    if (isPro()) await AdMob.removeBanner();
+  } catch {
+    console.warn('ClinicBridge test banner unavailable');
+  } finally {
+    showingBanner = false;
   }
 }
 
-async function initialize() {
-  if (initialized || !nativeAndroid()) return;
-  initialized = true;
-  const Platform = CdvPurchase.Platform;
-  const ProductType = CdvPurchase.ProductType;
-  store.register([{ id: PRODUCT_ID, type: ProductType.NON_CONSUMABLE, platform: Platform.GOOGLE_PLAY }]);
-  store.when().approved(transaction => transaction.verify());
-  store.when().verified(receipt => {
-    setPro(true, false);
-    window.ClinicBridgeApp?.onProUnlocked?.();
-    receipt.finish();
+// Only native Play snapshots can establish or clear ownership. A checkout
+// promise, a local flag and the plugin's default validator are not proof.
+function applyPurchases(purchases, fullSnapshot) {
+  const matches = purchases.filter(p => p.productIds?.includes(PRODUCT_ID));
+  if (!fullSnapshot && !matches.length) return;
+  const purchase = matches.find(p =>
+    p.getPurchaseState === PURCHASED && !p.consumed &&
+    p.packageName === 'com.evergreendigital.clinicbridge' &&
+    typeof p.purchaseToken === 'string' && p.purchaseToken && p.signature
+  );
+  const wasPro = isPro();
+  activeToken = purchase?.purchaseToken;
+  if (wasPro !== isPro()) {
+    void syncBanner();
+    onChange?.();
+  }
+  if (fullSnapshot) pendingRestore?.resolve(isPro());
+}
+
+async function start() {
+  store.register([{ id: PRODUCT_ID, type: ProductType.NON_CONSUMABLE, platform: PLAY }]);
+  await PurchasePlugin.addListener('setPurchases', ({ purchases }) => applyPurchases(purchases, true));
+  await PurchasePlugin.addListener('purchasesUpdated', ({ purchases }) => applyPurchases(purchases, false));
+  const matches = tx => tx.platform === PLAY && !tx.isPending && !tx.isConsumed &&
+    tx.products.some(p => p.id === PRODUCT_ID) && isPro() && tx.purchaseId === activeToken;
+  store.when().approved(tx => {
+    if (matches(tx)) return tx.verify();
+  }).verified(receipt => {
+    if (receipt.platform === PLAY && receipt.sourceReceipt.transactions.some(matches)) {
+      return receipt.finish();
+    }
   });
-  await store.initialize([Platform.GOOGLE_PLAY]);
-  if (store.owned?.(PRODUCT_ID)) setPro(true);
-  await showAdIfNeeded();
+  const errors = await store.initialize([PLAY]);
+  if (errors?.length) throw new Error('Google Play Billing unavailable. Please reopen the app.');
+  await App.addListener('resume', () => restore().catch(() => {}));
+}
+
+async function initialize() {
+  if (!isNative()) return;
+  if (!startup) {
+    startup = start();
+    void syncBanner();
+  }
+  return startup;
+}
+
+async function ready() {
+  if (!isNative()) throw new Error('Google Play on Android is required.');
+  let timer;
+  try {
+    await Promise.race([initialize(), new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Google Play is unavailable. Try again later.')), 15000);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function purchase() {
-  if (!nativeAndroid()) return setPro(true);
-  await initialize();
-  const product = store.get(PRODUCT_ID, CdvPurchase.Platform.GOOGLE_PLAY);
-  const offer = product?.getOffer?.();
-  if (!offer) throw new Error('ClinicBridge Pro is not available from Google Play right now.');
-  return offer.order();
+  await ready();
+  if (isPro()) return;
+  const offer = store.get(PRODUCT_ID, PLAY)?.getOffer();
+  if (!offer) throw new Error('ClinicBridge Pro is currently unavailable from Google Play.');
+  const error = await offer.order();
+  if (error) throw new Error(error.message || 'Purchase was not completed.');
 }
 
 async function restore() {
-  if (!nativeAndroid()) return false;
-  await initialize();
-  await store.restorePurchases();
-  if (store.owned?.(PRODUCT_ID)) setPro(true);
-  return localStorage.getItem('clinicbridge_pro_unlocked') === 'true';
+  await ready();
+  if (pendingRestore) return pendingRestore.promise;
+  // restorePurchases resolves when the query starts. The native setPurchases
+  // callback delivers the actual result, including an empty list after a refund.
+  let resolve, reject;
+  const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; });
+  pendingRestore = { promise, resolve };
+  const timer = setTimeout(() => reject(new Error('Google Play did not respond. Try again.')), 15000);
+  try {
+    store.restorePurchases().then(error => {
+      if (error) reject(new Error(error.message || 'Restore failed.'));
+    }, reject);
+    return await promise;
+  } finally {
+    clearTimeout(timer);
+    pendingRestore = null;
+  }
 }
 
-window.ClinicBilling = { initialize, purchase, restore, setPro, isNative: nativeAndroid };
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initialize().catch(console.warn), { once: true });
-else initialize().catch(console.warn);
+function onBack(handler) {
+  if (!isNative()) return;
+  App.addListener('backButton', () => {
+    if (!handler()) App.minimizeApp().catch(() => {});
+  }).catch(() => console.warn('Native back handler unavailable'));
+}
+
+window.ClinicBilling = Object.freeze({
+  isNative, initialize, isPro, purchase, restore, onBack,
+  onChange(listener) { onChange = listener; }
+});

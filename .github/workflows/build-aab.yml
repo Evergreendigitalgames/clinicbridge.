@@ -29,6 +29,10 @@ jobs:
         run: |
           npm install
           npx esbuild src/billing-entry.js --bundle --format=iife --outfile=www/billing.js
+      - name: Check purchase gating, favorites, languages and navigation
+        run: |
+          python -m pip install --disable-pip-version-check "playwright>=1.50,<2"
+          CHROME_BIN="$(command -v google-chrome)" python tests/qa.py
       - name: Generate all phrase audio
         run: |
           python -m pip install --disable-pip-version-check edge-tts
@@ -77,7 +81,7 @@ jobs:
           default = android[d0 + 1:d1]
           for key in ('minSdk', 'minSdkVersion', 'targetSdk', 'targetSdkVersion', 'versionCode', 'versionName'):
               default = re.sub(r'(?m)^\s*' + key + r'\s+[^\n]+\n?', '', default)
-          default = '\n        minSdkVersion 24\n        targetSdkVersion 36\n        versionCode 5\n        versionName "1.0.4"\n' + default
+          default = '\n        minSdkVersion 24\n        targetSdkVersion 36\n        versionCode 6\n        versionName "1.0.5"\n' + default
           android = android[:d0 + 1] + default + android[d1:]
           text = text[:a0 + 1] + android + text[a1:]
           if 'apply from: "release-signing.gradle"' not in text:
@@ -136,8 +140,18 @@ jobs:
           test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
           chmod +x ./gradlew
           ./gradlew bundleRelease
+      - name: Verify bundle signature and packaged web assets
+        shell: bash
+        run: |
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -J-Duser.language=en -verify "$aab" | tee "$RUNNER_TEMP/signature.log"
+          grep -Fq 'jar verified.' "$RUNNER_TEMP/signature.log"
+          for asset in index.html billing.js; do
+            unzip -p "$aab" "base/assets/public/$asset" | cmp "www/$asset" -
+          done
+          sha256sum "$aab"
       - name: Prepare versioned release asset
-        run: cp android/app/build/outputs/bundle/release/app-release.aab android/app/build/outputs/bundle/release/clinicbridge-v1.0.4.aab
+        run: cp android/app/build/outputs/bundle/release/app-release.aab android/app/build/outputs/bundle/release/clinicbridge-v1.0.5.aab
       - name: Upload ClinicBridge release bundle
         uses: actions/upload-artifact@v4
         with:
@@ -145,11 +159,11 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
-      - name: Publish v1.0.4 GitHub Release
+      - name: Publish v1.0.5 GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.4
-          target_commitish: main
-          name: ClinicBridge v1.0.4
+          tag_name: v1.0.5
+          target_commitish: ${{ github.sha }}
+          name: ClinicBridge v1.0.5
           generate_release_notes: true
-          files: android/app/build/outputs/bundle/release/clinicbridge-v1.0.4.aab
+          files: android/app/build/outputs/bundle/release/clinicbridge-v1.0.5.aab
