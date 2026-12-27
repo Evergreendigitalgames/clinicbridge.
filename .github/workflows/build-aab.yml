@@ -27,10 +27,12 @@ jobs:
           python-version: '3.11'
       - name: Install npm packages and bundle native billing bridge
         run: |
-          npm install
+          npm ci
           npx esbuild src/billing-entry.js --bundle --format=iife --outfile=www/billing.js
       - name: Check purchase gating, favorites, languages and navigation
         run: |
+          javac -d "$RUNNER_TEMP" native/ReceiptVerifier.java tests/ReceiptTest.java
+          java -cp "$RUNNER_TEMP" com.evergreendigital.clinicbridge.ReceiptTest
           python -m pip install --disable-pip-version-check "playwright>=1.50,<2"
           CHROME_BIN="$(command -v google-chrome)" python tests/qa.py
       - name: Generate all phrase audio
@@ -39,10 +41,12 @@ jobs:
           python generate_audio.py
           # Resume pass: existing MP3s are skipped and any missing files, including Russian, are retried.
           python generate_audio.py
+          python tests/check_audio.py
       - name: Add Android platform
         shell: bash
         run: |
           if [ ! -d android ]; then npx cap add android; fi
+          cp native/*.java android/app/src/main/java/com/evergreendigital/clinicbridge/
       - name: Set Android SDK versions, app version, AdMob test ID, and release signing config
         shell: bash
         run: |
@@ -90,6 +94,10 @@ jobs:
 
           app = Path('android/app')
           (app / 'release-signing.gradle').write_text('''
+          dependencies {
+              implementation 'com.android.billingclient:billing:9.0.0'
+              implementation 'androidx.core:core:1.12.0'
+          }
           android {
               signingConfigs {
                   release {
@@ -149,6 +157,7 @@ jobs:
           for asset in index.html billing.js; do
             unzip -p "$aab" "base/assets/public/$asset" | cmp "www/$asset" -
           done
+          python tests/check_audio.py "$aab"
           sha256sum "$aab"
       - name: Prepare versioned release asset
         run: cp android/app/build/outputs/bundle/release/app-release.aab android/app/build/outputs/bundle/release/clinicbridge-v1.0.5.aab
@@ -162,8 +171,8 @@ jobs:
       - name: Publish v1.0.5 GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.5
+          tag_name: v1.0.5-build.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: ClinicBridge v1.0.5
+          name: ClinicBridge v1.0.5 (build ${{ github.run_number }})
           generate_release_notes: true
           files: android/app/build/outputs/bundle/release/clinicbridge-v1.0.5.aab

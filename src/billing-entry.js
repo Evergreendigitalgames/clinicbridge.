@@ -1,16 +1,14 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
-import { Platform, ProductType, PurchasePlugin, store } from 'capacitor-plugin-cdv-purchase';
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { AdMob, BannerAdSize, BannerAdPosition } from '@capacitor-community/admob';
 
-const PRODUCT_ID = 'clinicbridge_pro_unlock';
+const Play = registerPlugin('ClinicPlay');
 const TEST_BANNER_ID = 'ca-app-pub-3940256099942544/6300978111';
-const PLAY = Platform.GOOGLE_PLAY;
-const PURCHASED = 1; // BillingClient Purchase.PurchaseState.PURCHASED
 const isNative = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
-let startup, pendingRestore, activeToken, onChange;
-let adsReady, showingBanner = false;
-const isPro = () => !!activeToken;
+let initialized, active, onChange, onStatus;
+let owned = false, adsReady, showingBanner = false;
+const isPro = () => owned;
 
 async function syncBanner() {
   if (!isNative()) return;
@@ -37,91 +35,45 @@ async function syncBanner() {
   }
 }
 
-// Only native Play snapshots can establish or clear ownership. A checkout
-// promise, a local flag and the plugin's default validator are not proof.
-function applyPurchases(purchases, fullSnapshot) {
-  const matches = purchases.filter(p => p.productIds?.includes(PRODUCT_ID));
-  if (!fullSnapshot && !matches.length) return;
-  const purchase = matches.find(p =>
-    p.getPurchaseState === PURCHASED && !p.consumed &&
-    p.packageName === 'com.evergreendigital.clinicbridge' &&
-    typeof p.purchaseToken === 'string' && p.purchaseToken && p.signature
-  );
-  const wasPro = isPro();
-  activeToken = purchase?.purchaseToken;
-  if (wasPro !== isPro()) {
+
+function apply(result) {
+  const previous = owned;
+  if (result.status === 'owned') owned = true;
+  // A network error is not a revocation. Never grant access from local storage.
+  if (['absent','invalid','pending'].includes(result.status)) owned = false;
+  if (previous !== owned) {
     void syncBanner();
     onChange?.();
   }
-  if (fullSnapshot) pendingRestore?.resolve(isPro());
+  onStatus?.(result.status);
+  return result.status;
 }
 
-async function start() {
-  store.register([{ id: PRODUCT_ID, type: ProductType.NON_CONSUMABLE, platform: PLAY }]);
-  await PurchasePlugin.addListener('setPurchases', ({ purchases }) => applyPurchases(purchases, true));
-  await PurchasePlugin.addListener('purchasesUpdated', ({ purchases }) => applyPurchases(purchases, false));
-  const matches = tx => tx.platform === PLAY && !tx.isPending && !tx.isConsumed &&
-    tx.products.some(p => p.id === PRODUCT_ID) && isPro() && tx.purchaseId === activeToken;
-  store.when().approved(tx => {
-    if (matches(tx)) return tx.verify();
-  }).verified(receipt => {
-    if (receipt.platform === PLAY && receipt.sourceReceipt.transactions.some(matches)) {
-      return receipt.finish();
-    }
-  });
-  const errors = await store.initialize([PLAY]);
-  if (errors?.length) throw new Error('Google Play Billing unavailable. Please reopen the app.');
-  await App.addListener('resume', () => restore().catch(() => {}));
-}
-
-async function initialize() {
-  if (!isNative()) return;
-  if (!startup) {
-    startup = start();
-    void syncBanner();
-  }
-  return startup;
-}
-
-async function ready() {
-  if (!isNative()) throw new Error('Google Play on Android is required.');
+function request(action) {
+  if (!isNative()) return Promise.resolve(apply({status:'android'}));
+  if (active) return active;
   let timer;
-  try {
-    await Promise.race([initialize(), new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error('Google Play is unavailable. Try again later.')), 15000);
-    })]);
-  } finally {
-    clearTimeout(timer);
-  }
+  const timeout = new Promise(resolve => {
+    timer = setTimeout(() => resolve({status:'timeout'}), action === 'purchase' ? 205000 : 24000);
+  });
+  active = Promise.race([Play[action](), timeout])
+    .catch(() => ({status:'unavailable'}))
+    .then(apply)
+    .finally(() => { clearTimeout(timer); active = null; });
+  return active;
 }
 
-async function purchase() {
-  await ready();
-  if (isPro()) return;
-  const offer = store.get(PRODUCT_ID, PLAY)?.getOffer();
-  if (!offer) throw new Error('ClinicBridge Pro is currently unavailable from Google Play.');
-  const error = await offer.order();
-  if (error) throw new Error(error.message || 'Purchase was not completed.');
-}
-
-async function restore() {
-  await ready();
-  if (pendingRestore) return pendingRestore.promise;
-  // restorePurchases resolves when the query starts. The native setPurchases
-  // callback delivers the actual result, including an empty list after a refund.
-  let resolve, reject;
-  const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; });
-  pendingRestore = { promise, resolve };
-  const timer = setTimeout(() => reject(new Error('Google Play did not respond. Try again.')), 15000);
-  try {
-    store.restorePurchases().then(error => {
-      if (error) reject(new Error(error.message || 'Restore failed.'));
-    }, reject);
-    return await promise;
-  } finally {
-    clearTimeout(timer);
-    pendingRestore = null;
+function initialize() {
+  if (!isNative()) return;
+  if (!initialized) {
+    initialized = (async () => {
+      await Play.addListener('ownership', apply);
+      await App.addListener('resume', () => { if (!active) void request('restore'); });
+      await request('restore');
+      if (!owned) void syncBanner();
+    })();
   }
+  return initialized;
 }
 
 function onBack(handler) {
@@ -132,6 +84,11 @@ function onBack(handler) {
 }
 
 window.ClinicBilling = Object.freeze({
-  isNative, initialize, isPro, purchase, restore, onBack,
-  onChange(listener) { onChange = listener; }
+  isNative, initialize, isPro, onBack,
+  purchase: () => request('purchase'),
+  restore: () => request('restore'),
+  onChange(listener) { onChange = listener; },
+  onStatus(listener) { onStatus = listener; },
+  speak: (text, lang) => TextToSpeech.speak({ text, lang, rate: 0.94, queueStrategy: 0 }),
+  stop: () => TextToSpeech.stop().catch(() => {})
 });

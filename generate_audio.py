@@ -40,8 +40,13 @@ def load_catalog():
     if data.get("languages") != list(VOICES):
         raise ValueError("PHRASE_DATA language list does not match VOICES in generate_audio.py")
     entries = data.get("phrases", []) + data.get("responses", [])
-    if not entries:
-        raise ValueError("Phrase catalog is empty")
+    for number in range(11):
+        entries.append({"id": f"pain_{number}", "en": str(number),
+                        "t": {lang: f"{number}, {data['pain'][lang][number]}" for lang in VOICES}})
+    for name, labels in data["body"].items():
+        entries.append({"id": "body_" + name.replace(" ", "_"), "en": name, "t": labels})
+    if len(entries) != 42:
+        raise ValueError("Expected 42 audio clips per language")
     ids = [item.get("id") for item in entries]
     if any(not item_id for item_id in ids) or len(ids) != len(set(ids)):
         raise ValueError("Phrase IDs must be present and unique")
@@ -59,12 +64,16 @@ async def generate_one(path: Path, text: str, voice: str):
             communicate = edge_tts.Communicate(
                 text=text, voice=voice, rate="-3%", volume="+0%", pitch="+0Hz"
             )
-            await asyncio.wait_for(communicate.save(str(path)), timeout=20)
+            partial = path.with_suffix(".part")
+            await asyncio.wait_for(communicate.save(str(partial)), timeout=20)
+            if partial.stat().st_size < 256:
+                raise ValueError("Empty recording")
+            partial.replace(path)
             return True
         except Exception as exc:
             last_error = exc
             print(f"  Attempt {attempt}/3 failed for {path.name}: {exc}", flush=True)
-            path.unlink(missing_ok=True)
+            path.with_suffix(".part").unlink(missing_ok=True)
             # Edge TTS close-code 1006 is a service disconnect. Retrying that
             # same connection failure only delays the build; let the per-language
             # circuit breaker decide whether to try a later phrase.
@@ -83,7 +92,8 @@ async def main():
     entries = load_catalog()
     total = len(entries) * len(VOICES)
     completed = skipped = failed = 0
-    for code, voice in VOICES.items():
+    async def language(code, voice):
+        nonlocal completed, skipped, failed
         consecutive_failures = 0
         voice_circuit_open = False
         for item in entries:
@@ -115,6 +125,14 @@ async def main():
                         "skipping remaining files for this language.",
                         flush=True,
                     )
+    # Limit parallelism to avoid overwhelming the speech service.
+    semaphore = asyncio.Semaphore(3)
+
+    async def render(code, voice):
+        async with semaphore:
+            await language(code, voice)
+
+    await asyncio.gather(*(render(code, voice) for code, voice in VOICES.items()))
     print(
         f"Audio generation finished: {completed} created, {skipped} skipped, {failed} unavailable; app speech fallback remains available.",
         flush=True,

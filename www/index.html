@@ -10,61 +10,120 @@
 .bilingual small{display:block;font-size:.85em;font-weight:500}.response{overflow-wrap:anywhere;min-width:0}
 .toast{white-space:normal;width:max-content;max-width:92%;bottom:90px}.btn:disabled{opacity:.68}
 #patientView h3{margin:0 0 12px}#proModal .btn{width:100%}.modalbox{max-height:80dvh;overflow:auto}
+/* The Android host also applies system bar, IME and cutout insets. */
+:root{--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);--ad:0px}
+body{padding-inline:var(--left) var(--right)}
+body.ad-supported{--ad:66px}
+body .app,body.ad-supported .app{padding-bottom:calc(24px + var(--bottom) + var(--ad))}
+.top{padding-top:calc(12px + var(--top));padding-bottom:12px}
+.toprow{justify-content:space-between}.flip{white-space:normal;max-width:100%}
+#flipBtn{flex:auto}#settingsBtn{background:#ffffff20;color:white;border:1px solid #ffffff85}
+.modal,.showcase{padding:calc(14px + var(--top)) calc(14px + var(--right)) calc(14px + var(--bottom) + var(--ad)) calc(14px + var(--left));overflow:auto;overscroll-behavior:contain}
+.modalbox,.showcase .card{max-height:none;margin:auto;flex:none;overflow:visible;width:100%}
+body:has(.open){overflow:hidden}.close,.lang,.fav{min-height:44px}.close{width:44px}
+#settingsRestore,#voiceMode{display:block;width:100%;padding:14px;margin:8px 0 16px;border-radius:12px;font-size:16px}
+#restoreBtn{border:2px solid var(--teal);font-size:16px}.toast{bottom:calc(18px + var(--bottom) + var(--ad))}
+.response span,.response small,.sides small,.flip small,.badge small,.lang small{display:block}
+.response small{font-size:13px;margin-top:6px}.response{line-height:1.3;overflow-wrap:anywhere}
+.yes{background:#13764e}.no{background:#bc3434}.dizzy{background:#955300}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;font-size:13px;color:#0f5c63}
+.part:focus-visible{stroke:#102d32;stroke-width:5}.part.active{fill:#4dd7c8}
+.painline{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;overflow:visible}
+.pain{min-height:54px;background:#ecf6f4;border-radius:10px;color:var(--slate);font-size:clamp(21px,6vw,27px)}
+.pain.selected{transform:none;outline:2px solid var(--teal);filter:none}
+[aria-busy="true"]{outline:3px solid #eeac32;outline-offset:1px}
+@media(max-height:520px){.top{position:static}}
+@media(max-width:360px){.actions{flex-wrap:wrap}.btn.show{flex-basis:100%}.grid{gap:8px}.category{padding:10px}}
 </style>
 </head><body><div class="app">
-<header class="top"><div class="toprow"><div class="brand">ClinicBridge</div><span class="badge">● OFFLINE READY</span><button class="flip" id="flipBtn">Patient Flip-Card</button></div></header>
+<header class="top"><div class="toprow"><div class="brand">ClinicBridge</div><span id="offline" class="badge">● OFFLINE READY</span><button class="flip" id="settingsBtn" aria-label="Settings">⚙ Settings</button><button class="flip" id="flipBtn">Patient Flip-Card</button></div></header>
 <nav class="languages" id="languages" aria-label="Languages"></nav>
 <main class="main" id="home"><section id="favoritesSection" class="hidden"><h2 class="section-title">★ Favorites</h2><div class="favbar" id="favorites"></div></section><h2 class="section-title">Clinic phrases</h2><div class="grid" id="categories"></div></main>
 <main class="main hidden" id="phraseView"><button class="btn" id="backBtn" style="width:auto;flex:none">← Categories</button><h2 class="section-title" id="categoryTitle"></h2><div id="phraseCards"></div></main>
-<main class="main hidden" id="patientView"><h2 class="section-title" id="boardTitle"></h2><section class="card"><h3 id="painQuestion"></h3><div class="painline" id="painScale"></div><div id="painLabel" class="notice"></div></section><section class="card" style="margin-top:12px"><h3 id="whereQuestion"></h3><svg class="bodymap" viewBox="0 0 220 330" role="img" aria-label="Interactive front body map"><circle class="part" data-body="head" cx="110" cy="40" r="28"/><path class="part" data-body="chest" d="M78 76 Q110 62 142 76 L153 161 L67 161Z"/><path class="part" data-body="abdomen" d="M68 162 L152 162 L145 211 L75 211Z"/><path class="part" data-body="left arm" d="M76 82 L48 96 L30 185 L46 189 L73 136Z"/><path class="part" data-body="right arm" d="M144 82 L172 96 L190 185 L174 189 L147 136Z"/><path class="part" data-body="left leg" d="M76 212 L109 212 L103 315 L81 315Z"/><path class="part" data-body="right leg" d="M111 212 L144 212 L139 315 L117 315Z"/></svg><div id="bodyLabel" class="notice"></div></section><section class="responses" style="margin-top:12px" id="responses"></section></main>
-<div class="modal" id="proModal" role="dialog" aria-modal="true"><div class="modalbox"><button class="close" id="closeModal">×</button><h2>ClinicBridge Pro</h2><p>Unlock all nine additional clinic languages for a one-time <strong>$4.99</strong>.</p><div class="notice" id="billingStatus" role="status">Spanish is free. Your preferences stay on this device.</div><button class="btn" id="unlockBtn">Unlock Pro ($4.99)</button><button class="btn" id="restoreBtn" style="margin-top:8px;background:#e8f0ef;color:#174d52">Restore Purchases</button></div></div>
-<div class="showcase" id="showcase"><div class="card"><button class="close" id="closeShow">×</button><div class="icon" id="showIcon"></div><div class="en" id="showEn"></div><div class="translated" id="showTranslated"></div><div class="phon" id="showPhon"></div><button class="btn" id="showAudio" style="margin-top:16px">▶ TAP TO PLAY AUDIO</button></div></div>
+<main class="main hidden" id="patientView"><h2 class="section-title" id="boardTitle"></h2><section class="card"><h3 id="painQuestion"></h3><div class="painline" id="painScale"></div><div aria-live="polite" id="painLabel" class="notice"></div></section><section class="card" style="margin-top:12px"><h3 id="whereQuestion"></h3><div class="sides"><span id="rightSide"></span><span id="leftSide"></span></div>
+<svg class="bodymap" viewBox="0 0 220 330" role="group" aria-labelledby="whereQuestion"><circle class="part" data-body="head" cx="110" cy="40" r="28"/><path class="part" data-body="chest" d="M78 76 Q110 62 142 76 L153 161 L67 161Z"/><path class="part" data-body="abdomen" d="M68 162 L152 162 L145 211 L75 211Z"/><path class="part" data-body="right arm" d="M76 82 L48 96 L30 185 L46 189 L73 136Z"/><path class="part" data-body="left arm" d="M144 82 L172 96 L190 185 L174 189 L147 136Z"/><path class="part" data-body="right leg" d="M76 212 L109 212 L103 315 L81 315Z"/><path class="part" data-body="left leg" d="M111 212 L144 212 L139 315 L117 315Z"/></svg><div aria-live="polite" id="bodyLabel" class="notice"></div></section><section class="responses" style="margin-top:12px" id="responses"></section></main>
+<div class="modal" id="settings" role="dialog" aria-modal="true" aria-labelledby="prefsTitle">
+<section class="modalbox">
+  <button class="close" id="closeSettings" aria-label="Close settings">×</button>
+  <h2 id="prefsTitle">Settings</h2>
+  <label for="voiceMode">Preferred audio</label>
+  <select id="voiceMode">
+    <option value="recording">Offline recordings first</option>
+    <option value="speech">Device speech first</option>
+  </select>
+  <p id="accessState" role="status"></p>
+  <button class="btn" id="settingsRestore">Restore Purchases</button>
+  <p role="status" id="settingsStatus"></p>
+  <small>ClinicBridge 1.0.5 · Jimsam Bridge Software</small>
+</section></div>
+<div class="modal" id="proModal" aria-labelledby="upgradeTitle" role="dialog" aria-modal="true"><div class="modalbox"><button class="close" id="closeModal" aria-label="Close upgrade">×</button><h2 id="upgradeTitle">ClinicBridge Pro</h2><p>Unlock all nine additional clinic languages for a one-time <strong>$4.99</strong>.</p><div class="notice" id="billingStatus" role="status">Spanish is free. Your preferences stay on this device.</div><button class="btn" id="unlockBtn">Unlock Pro ($4.99)</button><button class="btn" id="restoreBtn" style="margin-top:8px;background:#e8f0ef;color:#174d52">Restore Purchases</button></div></div>
+<div class="showcase" id="showcase" role="dialog" aria-modal="true" aria-labelledby="showTranslated"><div class="card"><button class="close" id="closeShow" aria-label="Close patient card">×</button><div class="icon" id="showIcon"></div><div class="en" id="showEn"></div><div class="translated" id="showTranslated"></div><div class="phon" id="showPhon"></div><button class="btn" id="showAudio" style="margin-top:16px">▶ TAP TO PLAY AUDIO</button></div></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div><script src="./billing.js"></script>
 <script type="application/json" id="phrase-data">
 {"languages":["es","zh","vi","ar","tl","fr","pt","ru","ko","hi"],
 "phrases":[
 {"id":"vitals_1","cat":"vitals","en":"Please step on the scale.","t":{"es":"Por favor, súbase a la báscula.","zh":"请站上体重秤。","vi":"Xin hãy bước lên cân.","ar":"يرجى الوقوف على الميزان.","tl":"Pakitapak po sa timbangan.","fr":"Veuillez monter sur la balance.","pt":"Por favor, suba na balança.","ru":"Пожалуйста, встаньте на весы.","ko":"체중계 위에 올라서 주세요.","hi":"कृपया तराज़ू पर खड़े हों।"},"guide":{"es":"por fah-BOR, SOO-bah-seh ah lah BAHS-koo-lah.","pinyin":"Qǐng zhàn shàng tǐzhòngchèng.","zh":"ching jahn shahng tee-johng-chung"}},
-{"id":"vitals_2","cat":"vitals","en":"I’m going to take your blood pressure.","t":{"es":"Voy a tomarle la presión arterial.","zh":"我现在为您测量血压。","vi":"Tôi sẽ đo huyết áp cho quý vị.","ar":"سأقيس ضغط الدم الآن.","tl":"Kukunin ko po ang presyon ng dugo ninyo.","fr":"Je vais prendre votre tension artérielle.","pt":"Vou medir sua pressão arterial.","ru":"Я измерю ваше артериальное давление.","ko":"혈압을 측정하겠습니다.","hi":"मैं आपका रक्तचाप मापूँगा/मापूँगी।"},"guide":{"es":"boy ah toh-MAR-leh lah preh-SYOHN ar-teh-RYAHL.","pinyin":"Wǒ xiànzài wèi nín cèliáng xuèyā.","zh":"waw shyen-dzye way neen tsuh-lyahng shweh-yah"}},
+{"id":"vitals_2","cat":"vitals","en":"I’m going to take your blood pressure.","t":{"es":"Voy a tomarle la presión arterial.","zh":"我现在为您测量血压。","vi":"Tôi sẽ đo huyết áp cho quý vị.","ar":"سأقيس ضغط الدم الآن.","tl":"Kukunin ko po ang presyon ng dugo ninyo.","fr":"Je vais prendre votre tension artérielle.","pt":"Vou medir sua pressão arterial.","ru":"Я измерю ваше артериальное давление.","ko":"혈압을 측정하겠습니다.","hi":"मैं आपका रक्तचाप मापूँगा/मापूँगी।"},"guide":{"es":"BOY ah toh-MAR-leh lah preh-SYOHN ar-teh-RYAHL.","pinyin":"Wǒ xiànzài wèi nín cèliáng xuèyā.","zh":"waw shyen-dzye way neen tsuh-lyahng shüeh-yah"}},
 {"id":"vitals_3","cat":"vitals","en":"Please keep your arm relaxed.","t":{"es":"Mantenga el brazo relajado, por favor.","zh":"请放松手臂。","vi":"Xin hãy thả lỏng cánh tay.","ar":"يرجى إرخاء ذراعك.","tl":"Pakirelaks po ang inyong braso.","fr":"Veuillez garder le bras détendu.","pt":"Por favor, mantenha o braço relaxado.","ru":"Пожалуйста, расслабьте руку.","ko":"팔에 힘을 빼 주세요.","hi":"कृपया अपनी बाँह ढीली रखें।"},"guide":{"es":"mahn-TEHN-gah el BRAH-soh reh-lah-HAH-doh, por fah-BOR.","pinyin":"Qǐng fàngsōng shǒubì.","zh":"ching fahng-soong show-bee"}},
-{"id":"vitals_4","cat":"vitals","en":"I’m going to check your temperature.","t":{"es":"Voy a tomarle la temperatura.","zh":"我现在给您测体温。","vi":"Tôi sẽ đo nhiệt độ cho quý vị.","ar":"سأقيس درجة حرارتك.","tl":"Kukunin ko po ang temperatura ninyo.","fr":"Je vais prendre votre température.","pt":"Vou medir sua temperatura.","ru":"Я измерю вашу температуру.","ko":"체온을 재겠습니다.","hi":"मैं आपका तापमान मापूँगा/मापूँगी।"},"guide":{"es":"boy ah toh-MAR-leh lah tem-peh-rah-TOO-rah.","pinyin":"Wǒ xiànzài gěi nín cè tǐwēn.","zh":"waw shyen-dzye gay neen tsuh tee-wun"}},
+{"id":"vitals_4","cat":"vitals","en":"I’m going to check your temperature.","t":{"es":"Voy a tomarle la temperatura.","zh":"我现在给您测体温。","vi":"Tôi sẽ đo nhiệt độ cho quý vị.","ar":"سأقيس درجة حرارتك.","tl":"Kukunin ko po ang temperatura ninyo.","fr":"Je vais prendre votre température.","pt":"Vou medir sua temperatura.","ru":"Я измерю вашу температуру.","ko":"체온을 재겠습니다.","hi":"मैं आपका तापमान मापूँगा/मापूँगी।"},"guide":{"es":"BOY ah toh-MAR-leh lah tem-peh-rah-TOO-rah.","pinyin":"Wǒ xiànzài gěi nín cè tǐwēn.","zh":"waw shyen-dzye gay neen tsuh tee-wun"}},
 {"id":"vitals_5","cat":"vitals","en":"Please take a slow, deep breath.","t":{"es":"Respire lenta y profundamente, por favor.","zh":"请慢慢深呼吸。","vi":"Xin hãy hít thở chậm và sâu.","ar":"يرجى أخذ نفس عميق وببطء.","tl":"Huminga po nang dahan-dahan at malalim.","fr":"Veuillez inspirer lentement et profondément.","pt":"Por favor, respire devagar e profundamente.","ru":"Пожалуйста, медленно и глубоко вдохните.","ko":"천천히 깊게 숨을 쉬세요.","hi":"कृपया धीरे-धीरे गहरी साँस लें।"},"guide":{"es":"rehs-PEE-reh LEHN-tah ee proh-FOON-dah-MEHN-teh, por fah-BOR.","pinyin":"Qǐng mànmàn shēn hūxī.","zh":"ching mahn-mahn shun hoo-shee"}},
-{"id":"blood_1","cat":"blood","en":"I’m going to draw a small amount of blood.","t":{"es":"Voy a extraerle una pequeña muestra de sangre.","zh":"我将为您抽取少量血液。","vi":"Tôi sẽ lấy một ít máu.","ar":"سأسحب كمية صغيرة من الدم.","tl":"Kukuha po ako ng kaunting dugo.","fr":"Je vais prélever un peu de sang.","pt":"Vou coletar uma pequena amostra de sangue.","ru":"Я возьму небольшое количество крови.","ko":"소량의 혈액을 채취하겠습니다.","hi":"मैं थोड़ा सा रक्त लूँगा/लूँगी।"},"guide":{"es":"boy ah eks-trah-EHR-leh OO-nah peh-KEH-nyah MWEHS-trah deh SAHN-greh.","pinyin":"Wǒ jiāng wèi nín chōuqǔ shǎoliàng xuèyè.","zh":"waw jyahng way neen choh-chü shao-lyahng shweh-yeh"}},
+{"id":"blood_1","cat":"blood","en":"I’m going to draw a small amount of blood.","t":{"es":"Voy a extraerle una pequeña muestra de sangre.","zh":"我将为您抽取少量血液。","vi":"Tôi sẽ lấy một ít máu.","ar":"سأسحب كمية صغيرة من الدم.","tl":"Kukuha po ako ng kaunting dugo.","fr":"Je vais prélever un peu de sang.","pt":"Vou coletar uma pequena amostra de sangue.","ru":"Я возьму небольшое количество крови.","ko":"소량의 혈액을 채취하겠습니다.","hi":"मैं थोड़ा सा रक्त लूँगा/लूँगी।"},"guide":{"es":"BOY ah eks-trah-EHR-leh OO-nah peh-KEH-nyah MWEHS-trah deh SAHN-greh.","pinyin":"Wǒ jiāng wèi nín chōuqǔ shǎoliàng xuèyè.","zh":"waw jyahng way neen choh-chyü shao-lyahng shüeh-yeh"}},
 {"id":"blood_2","cat":"blood","en":"You may feel a quick pinch.","t":{"es":"Puede sentir un pinchazo breve.","zh":"您可能会感到轻微刺痛。","vi":"Quý vị có thể cảm thấy châm chích nhẹ.","ar":"قد تشعر بوخزة سريعة.","tl":"Maaaring makaramdam po kayo ng bahagyang tusok.","fr":"Vous pourriez sentir une petite piqûre.","pt":"Você pode sentir uma picada rápida.","ru":"Вы можете почувствовать короткий укол.","ko":"잠깐 따끔할 수 있습니다.","hi":"आपको हल्की सी चुभन महसूस हो सकती है।"},"guide":{"es":"PWEH-deh sehn-TEER oon peen-CHAH-soh BREH-beh.","pinyin":"Nín kěnéng huì gǎndào qīngwēi cìtòng.","zh":"neen kuh-nung hway gahn-dao ching-way tsuh-toong"}},
-{"id":"blood_3","cat":"blood","en":"Please keep your arm still.","t":{"es":"Mantenga el brazo quieto, por favor.","zh":"请保持手臂不动。","vi":"Xin hãy giữ yên cánh tay.","ar":"يرجى إبقاء ذراعك ثابتة.","tl":"Huwag po munang igalaw ang braso.","fr":"Veuillez garder le bras immobile.","pt":"Por favor, mantenha o braço imóvel.","ru":"Пожалуйста, не двигайте рукой.","ko":"팔을 움직이지 말아 주세요.","hi":"कृपया अपनी बाँह स्थिर रखें।"},"guide":{"es":"mahn-TEHN-gah el BRAH-soh KYEH-toh, por fah-BOR.","pinyin":"Qǐng bǎochí shǒubì bú dòng.","zh":"ching bao-chur show-bee boo dohng"}},
-{"id":"blood_4","cat":"blood","en":"I’m placing a tourniquet on your arm.","t":{"es":"Voy a colocarle un torniquete en el brazo.","zh":"我会在您的手臂上绑止血带。","vi":"Tôi sẽ quấn garô quanh cánh tay.","ar":"سأضع رباطًا ضاغطًا على ذراعك.","tl":"Maglalagay po ako ng pang-ipit sa braso.","fr":"Je place un garrot autour de votre bras.","pt":"Vou colocar um torniquete no seu braço.","ru":"Я наложу жгут на вашу руку.","ko":"팔에 지혈대를 감겠습니다.","hi":"मैं आपकी बाँह पर टॉर्निकेट बाँधूँगा/बाँधूँगी।"},"guide":{"es":"boy ah koh-loh-KAR-leh oon tor-nee-KEH-teh en el BRAH-soh.","pinyin":"Wǒ huì zài nín de shǒubì shàng bǎng zhǐxuèdài.","zh":"waw hway dzye neen duh show-bee shahng bahng jur-shweh-dye"}},
+{"id":"blood_3","cat":"blood","en":"Please keep your arm still.","t":{"es":"Mantenga el brazo quieto, por favor.","zh":"请保持手臂不动。","vi":"Xin hãy giữ yên cánh tay.","ar":"يرجى إبقاء ذراعك ثابتة.","tl":"Huwag po munang igalaw ang braso.","fr":"Veuillez garder le bras immobile.","pt":"Por favor, mantenha o braço imóvel.","ru":"Пожалуйста, не двигайте рукой.","ko":"팔을 움직이지 말아 주세요.","hi":"कृपया अपनी बाँह स्थिर रखें।"},"guide":{"es":"mahn-TEHN-gah el BRAH-soh KYEH-toh, por fah-BOR.","pinyin":"Qǐng bǎochí shǒubì bú dòng.","zh":"ching bao-chih show-bee boo dohng"}},
+{"id":"blood_4","cat":"blood","en":"I’m placing a tourniquet on your arm.","t":{"es":"Voy a colocarle un torniquete en el brazo.","zh":"我会在您的手臂上绑止血带。","vi":"Tôi sẽ quấn garô quanh cánh tay.","ar":"سأضع رباطًا ضاغطًا على ذراعك.","tl":"Maglalagay po ako ng pang-ipit sa braso.","fr":"Je place un garrot autour de votre bras.","pt":"Vou colocar um torniquete no seu braço.","ru":"Я наложу жгут на вашу руку.","ko":"팔에 지혈대를 감겠습니다.","hi":"मैं आपकी बाँह पर टॉर्निकेट बाँधूँगा/बाँधूँगी।"},"guide":{"es":"BOY ah koh-loh-KAR-leh oon tor-nee-KEH-teh en el BRAH-soh.","pinyin":"Wǒ huì zài nín de shǒubì shàng bǎng zhǐxuèdài.","zh":"waw hway dzye neen duh show-bee shahng bahng jih-shüeh-dye"}},
 {"id":"blood_5","cat":"blood","en":"This vaccine goes in your upper arm.","t":{"es":"Esta vacuna se aplica en la parte superior del brazo.","zh":"这种疫苗注射在上臂。","vi":"Vắc-xin này được tiêm vào bắp tay.","ar":"يُعطى هذا اللقاح في أعلى الذراع.","tl":"Ituturok po ang bakunang ito sa itaas na braso.","fr":"Ce vaccin est injecté dans le haut du bras.","pt":"Esta vacina é aplicada na parte superior do braço.","ru":"Эту вакцину вводят в верхнюю часть руки.","ko":"이 백신은 위팔에 주사합니다.","hi":"यह टीका बाँह के ऊपरी हिस्से में लगाया जाता है।"},"guide":{"es":"EHS-tah bah-KOO-nah seh ah-PLEE-kah en lah PAR-teh soo-peh-RYOR del BRAH-soh.","pinyin":"Zhè zhǒng yìmiáo zhùshè zài shàngbì.","zh":"juh johng ee-myao joo-shuh dzye shahng-bee"}},
-{"id":"urine_1","cat":"urine","en":"Please collect a clean-catch urine sample.","t":{"es":"Recoja una muestra de orina de chorro medio, por favor.","zh":"请留取清洁中段尿样本。","vi":"Xin lấy mẫu nước tiểu giữa dòng.","ar":"يرجى جمع عينة بول من منتصف المجرى.","tl":"Kumuha po ng malinis na gitnang agos ng ihi.","fr":"Veuillez recueillir un échantillon d’urine de milieu de jet.","pt":"Por favor, colete uma amostra de urina do jato médio.","ru":"Соберите среднюю порцию мочи.","ko":"중간뇨 검체를 받아 주세요.","hi":"कृपया बीच की धारा का मूत्र नमूना लें।"},"guide":{"es":"reh-KOH-hah OO-nah MWEHS-trah deh oh-REE-nah deh CHOH-rroh MEH-dyoh, por fah-BOR.","pinyin":"Qǐng liúqǔ qīngjié zhōngduànniào yàngběn.","zh":"ching lyo-chü ching-jyeh johng-dwahn-nyao yahng-bun"}},
-{"id":"urine_2","cat":"urine","en":"Clean the area before collecting the sample.","t":{"es":"Limpie la zona antes de recoger la muestra.","zh":"取样前请清洁该部位。","vi":"Hãy vệ sinh vùng đó trước khi lấy mẫu.","ar":"نظف المنطقة قبل جمع العينة.","tl":"Linisin po muna ang bahaging iyon bago kumuha ng sample.","fr":"Nettoyez la zone avant de recueillir l’échantillon.","pt":"Limpe a área antes de coletar a amostra.","ru":"Очистите эту область перед сбором образца.","ko":"검체를 받기 전에 해당 부위를 닦아 주세요.","hi":"नमूना लेने से पहले उस जगह को साफ़ करें।"},"guide":{"es":"LEEM-pyeh lah SOH-nah AHN-tehs deh reh-koh-HEHR lah MWEHS-trah.","pinyin":"Qǔyàng qián qǐng qīngjié gāi bùwèi.","zh":"chü-yahng chyen ching ching-jyeh guy boo-way"}},
-{"id":"urine_3","cat":"urine","en":"Begin urinating, then collect the middle of the stream.","t":{"es":"Empiece a orinar y luego recoja la parte media del chorro.","zh":"先开始排尿，再收集中段尿液。","vi":"Bắt đầu tiểu, sau đó lấy phần giữa dòng.","ar":"ابدأ التبول ثم اجمع الجزء الأوسط من المجرى.","tl":"Umihi muna, pagkatapos ay saluhin ang gitnang agos.","fr":"Commencez à uriner, puis recueillez le milieu du jet.","pt":"Comece a urinar e depois colete o meio do jato.","ru":"Начните мочиться, затем соберите среднюю порцию.","ko":"먼저 소변을 본 뒤 중간 부분을 받아 주세요.","hi":"पहले पेशाब शुरू करें, फिर बीच की धारा लें।"},"guide":{"es":"ehm-PYEH-seh ah oh-ree-NAR ee LWEH-goh reh-KOH-hah lah PAR-teh MEH-dyah del CHOH-rroh.","pinyin":"Xiān kāishǐ páiniào, zài shōují zhōngduàn niàoyè.","zh":"shyen kye-shur pie-nyao, dzye show-jee johng-dwahn nyao-yeh"}},
+{"id":"urine_1","cat":"urine","en":"Please collect a clean-catch urine sample.","t":{"es":"Recoja una muestra de orina de chorro medio, por favor.","zh":"请留取清洁中段尿样本。","vi":"Xin lấy mẫu nước tiểu giữa dòng.","ar":"يرجى جمع عينة بول من منتصف المجرى.","tl":"Kumuha po ng malinis na gitnang agos ng ihi.","fr":"Veuillez recueillir un échantillon d’urine de milieu de jet.","pt":"Por favor, colete uma amostra de urina do jato médio.","ru":"Соберите среднюю порцию мочи.","ko":"중간뇨 검체를 받아 주세요.","hi":"कृपया बीच की धारा का मूत्र नमूना लें।"},"guide":{"es":"reh-KOH-hah OO-nah MWEHS-trah deh oh-REE-nah deh CHOH-rroh MEH-dyoh, por fah-BOR.","pinyin":"Qǐng liúqǔ qīngjié zhōngduànniào yàngběn.","zh":"ching lyo-chyü ching-jyeh johng-dwahn-nyao yahng-bun"}},
+{"id":"urine_2","cat":"urine","en":"Clean the area before collecting the sample.","t":{"es":"Limpie la zona antes de recoger la muestra.","zh":"取样前请清洁该部位。","vi":"Hãy vệ sinh vùng đó trước khi lấy mẫu.","ar":"نظف المنطقة قبل جمع العينة.","tl":"Linisin po muna ang bahaging iyon bago kumuha ng sample.","fr":"Nettoyez la zone avant de recueillir l’échantillon.","pt":"Limpe a área antes de coletar a amostra.","ru":"Очистите эту область перед сбором образца.","ko":"검체를 받기 전에 해당 부위를 닦아 주세요.","hi":"नमूना लेने से पहले उस जगह को साफ़ करें।"},"guide":{"es":"LEEM-pyeh lah SOH-nah AHN-tehs deh reh-koh-HEHR lah MWEHS-trah.","pinyin":"Qǔyàng qián qǐng qīngjié gāi bùwèi.","zh":"chyü-yahng chyen ching ching-jyeh guy boo-way"}},
+{"id":"urine_3","cat":"urine","en":"Begin urinating, then collect the middle of the stream.","t":{"es":"Empiece a orinar y luego recoja la parte media del chorro.","zh":"先开始排尿，再收集中段尿液。","vi":"Bắt đầu tiểu, sau đó lấy phần giữa dòng.","ar":"ابدأ التبول ثم اجمع الجزء الأوسط من المجرى.","tl":"Umihi muna, pagkatapos ay saluhin ang gitnang agos.","fr":"Commencez à uriner, puis recueillez le milieu du jet.","pt":"Comece a urinar e depois colete o meio do jato.","ru":"Начните мочиться, затем соберите среднюю порцию.","ko":"먼저 소변을 본 뒤 중간 부분을 받아 주세요.","hi":"पहले पेशाब शुरू करें, फिर बीच की धारा लें।"},"guide":{"es":"ehm-PYEH-seh ah oh-ree-NAR ee LWEH-goh reh-KOH-hah lah PAR-teh MEH-dyah del CHOH-rroh.","pinyin":"Xiān kāishǐ páiniào, zài shōují zhōngduàn niàoyè.","zh":"shyen kye-shih pie-nyao, dzye show-jee johng-dwahn nyao-yeh"}},
 {"id":"urine_4","cat":"urine","en":"Fill the cup halfway and close the lid tightly.","t":{"es":"Llene el vaso hasta la mitad y cierre bien la tapa.","zh":"将杯子装到一半并拧紧盖子。","vi":"Đổ đầy cốc đến nửa và đậy chặt nắp.","ar":"املأ الكوب إلى النصف وأغلق الغطاء بإحكام.","tl":"Punuin ang tasa hanggang kalahati at isara nang mahigpit.","fr":"Remplissez le gobelet à moitié et fermez bien le couvercle.","pt":"Encha o copo até a metade e feche bem a tampa.","ru":"Наполните контейнер наполовину и плотно закройте крышку.","ko":"컵을 절반까지 채우고 뚜껑을 꼭 닫아 주세요.","hi":"कप आधा भरें और ढक्कन कसकर बंद करें।"},"guide":{"es":"YEH-neh el BAH-soh AHS-tah lah mee-TAHD ee SYEH-rreh BYEHN lah TAH-pah.","pinyin":"Jiāng bēizi zhuāng dào yí bàn bìng nǐngjǐn gàizi.","zh":"jyahng bay-dzuh jwahng dao ee bahn bing ning-jeen guy-dzuh"}},
 {"id":"urine_5","cat":"urine","en":"Please bring the sample to the clinic staff.","t":{"es":"Entregue la muestra al personal de la clínica, por favor.","zh":"请把样本交给诊所工作人员。","vi":"Xin đưa mẫu cho nhân viên phòng khám.","ar":"يرجى تسليم العينة إلى طاقم العيادة.","tl":"Ibigay po ang sample sa kawani ng klinika.","fr":"Veuillez remettre l’échantillon au personnel de la clinique.","pt":"Por favor, entregue a amostra à equipe da clínica.","ru":"Передайте образец сотруднику клиники.","ko":"검체를 병원 직원에게 가져다 주세요.","hi":"कृपया नमूना क्लिनिक के कर्मचारी को दें।"},"guide":{"es":"ehn-TREH-geh lah MWEHS-trah ahl pehr-soh-NAHL deh lah KLEE-nee-kah, por fah-BOR.","pinyin":"Qǐng bǎ yàngběn jiāo gěi zhěnsuǒ gōngzuò rényuán.","zh":"ching bah yahng-bun jyao gay jun-swaw goong-dzwaw run-yüen"}},
-{"id":"ekg_1","cat":"ekg","en":"I’m going to place these stickers on your chest.","t":{"es":"Voy a colocar estos electrodos adhesivos en su pecho.","zh":"我会把这些电极贴在您的胸口。","vi":"Tôi sẽ dán các điện cực này lên ngực.","ar":"سأضع هذه الأقطاب اللاصقة على صدرك.","tl":"Ilalagay ko po ang mga electrode na ito sa dibdib ninyo.","fr":"Je vais placer ces électrodes sur votre poitrine.","pt":"Vou colocar estes eletrodos adesivos no seu peito.","ru":"Я размещу эти электроды на вашей груди.","ko":"이 전극 패치를 가슴에 붙이겠습니다.","hi":"मैं ये इलेक्ट्रोड आपकी छाती पर लगाऊँगा/लगाऊँगी।"},"guide":{"es":"boy ah koh-loh-KAR EHS-tohs eh-lehk-TROH-dohs ah-deh-SEE-bohs en soo PEH-choh.","pinyin":"Wǒ huì bǎ zhèxiē diànjí tiē zài nín de xiōngkǒu.","zh":"waw hway bah juh-shyeh dyen-jee tyeh dzye neen duh shyoong-koh"}},
-{"id":"ekg_2","cat":"ekg","en":"Please lie still while we record your heart rhythm.","t":{"es":"Permanezca quieto mientras registramos su ritmo cardíaco.","zh":"记录心律时请保持不动。","vi":"Xin nằm yên trong khi chúng tôi ghi nhịp tim.","ar":"يرجى الاستلقاء دون حركة أثناء تسجيل نبض القلب.","tl":"Humiga po nang hindi gumagalaw habang itinatala ang tibok ng puso.","fr":"Restez immobile pendant l’enregistrement de votre rythme cardiaque.","pt":"Fique deitado e imóvel enquanto registramos seu ritmo cardíaco.","ru":"Лежите неподвижно, пока мы записываем ритм сердца.","ko":"심장 리듬을 기록하는 동안 가만히 누워 주세요.","hi":"हृदय की लय दर्ज करते समय कृपया स्थिर लेटे रहें।"},"guide":{"es":"pehr-mah-NEHS-kah KYEH-toh MYEHN-trahs reh-hees-TRAH-mohs soo REET-moh kar-DEE-ah-koh.","pinyin":"Jìlù xīnlǜ shí qǐng bǎochí bú dòng.","zh":"jee-loo sheen-lü shur ching bao-chur boo dohng"}},
+{"id":"ekg_1","cat":"ekg","en":"I’m going to place these stickers on your chest.","t":{"es":"Voy a colocar estos electrodos adhesivos en su pecho.","zh":"我会把这些电极贴在您的胸口。","vi":"Tôi sẽ dán các điện cực này lên ngực.","ar":"سأضع هذه الأقطاب اللاصقة على صدرك.","tl":"Ilalagay ko po ang mga electrode na ito sa dibdib ninyo.","fr":"Je vais placer ces électrodes sur votre poitrine.","pt":"Vou colocar estes eletrodos adesivos no seu peito.","ru":"Я размещу эти электроды на вашей груди.","ko":"이 전극 패치를 가슴에 붙이겠습니다.","hi":"मैं ये इलेक्ट्रोड आपकी छाती पर लगाऊँगा/लगाऊँगी।"},"guide":{"es":"BOY ah koh-loh-KAR EHS-tohs eh-lehk-TROH-dohs ah-deh-SEE-bohs en soo PEH-choh.","pinyin":"Wǒ huì bǎ zhèxiē diànjí tiē zài nín de xiōngkǒu.","zh":"waw hway bah juh-shyeh dyen-jee tyeh dzye neen duh shyoong-koh"}},
+{"id":"ekg_2","cat":"ekg","en":"Please lie still while we record your heart rhythm.","t":{"es":"Permanezca quieto mientras registramos su ritmo cardíaco.","zh":"记录心律时请保持不动。","vi":"Xin nằm yên trong khi chúng tôi ghi nhịp tim.","ar":"يرجى الاستلقاء دون حركة أثناء تسجيل نبض القلب.","tl":"Humiga po nang hindi gumagalaw habang itinatala ang tibok ng puso.","fr":"Restez immobile pendant l’enregistrement de votre rythme cardiaque.","pt":"Fique deitado e imóvel enquanto registramos seu ritmo cardíaco.","ru":"Лежите неподвижно, пока мы записываем ритм сердца.","ko":"심장 리듬을 기록하는 동안 가만히 누워 주세요.","hi":"हृदय की लय दर्ज करते समय कृपया स्थिर लेटे रहें।"},"guide":{"es":"pehr-mah-NEHS-kah KYEH-toh MYEHN-trahs reh-hees-TRAH-mohs soo REET-moh kar-DEE-ah-koh.","pinyin":"Jìlù xīnlǜ shí qǐng bǎochí bú dòng.","zh":"jee-loo sheen-lü shih ching bao-chih boo dohng"}},
 {"id":"ekg_3","cat":"ekg","en":"Please remove your shirt and put on this gown.","t":{"es":"Quítese la camisa y póngase esta bata, por favor.","zh":"请脱下上衣并穿上这件检查服。","vi":"Xin cởi áo và mặc áo choàng này.","ar":"يرجى خلع قميصك وارتداء هذا الرداء.","tl":"Hubarin po ang pang-itaas at isuot ang gown na ito.","fr":"Veuillez retirer votre haut et mettre cette blouse.","pt":"Por favor, tire a camisa e vista este avental.","ru":"Снимите верхнюю одежду и наденьте этот халат.","ko":"상의는 벗고 이 환자복을 입어 주세요.","hi":"कृपया शर्ट उतारकर यह गाउन पहनें।"},"guide":{"es":"KEE-teh-seh lah kah-MEE-sah ee POHN-gah-seh EHS-tah BAH-tah, por fah-BOR.","pinyin":"Qǐng tuō xià shàngyī bìng chuān shàng zhè jiàn jiǎncháfú.","zh":"ching twaw shyah shahng-ee bing chwahn shahng juh jyen jyen-chah-foo"}},
 {"id":"ekg_4","cat":"ekg","en":"The X-ray machine will not touch you.","t":{"es":"La máquina de rayos X no le tocará.","zh":"X光机不会碰到您。","vi":"Máy X-quang sẽ không chạm vào quý vị.","ar":"لن يلمسك جهاز الأشعة السينية.","tl":"Hindi po kayo didikitan ng X-ray machine.","fr":"L’appareil de radiographie ne vous touchera pas.","pt":"O aparelho de raio-X não vai tocar em você.","ru":"Рентгеновский аппарат не коснётся вас.","ko":"엑스레이 기계가 몸에 닿지 않습니다.","hi":"एक्स-रे मशीन आपको नहीं छुएगी।"},"guide":{"es":"lah MAH-kee-nah deh RRAH-yohs EH-kees noh leh toh-kah-RAH.","pinyin":"X guāngjī bú huì pèng dào nín.","zh":"eks gwahng-jee boo hway pung dao neen"}},
-{"id":"ekg_5","cat":"ekg","en":"Please hold your breath for a moment.","t":{"es":"Aguante la respiración un momento, por favor.","zh":"请暂时屏住呼吸。","vi":"Xin nín thở trong giây lát.","ar":"يرجى حبس أنفاسك للحظة.","tl":"Pigilin po muna ang hininga sandali.","fr":"Veuillez retenir votre respiration un instant.","pt":"Por favor, prenda a respiração por um momento.","ru":"Пожалуйста, ненадолго задержите дыхание.","ko":"잠시 숨을 참아 주세요.","hi":"कृपया एक पल के लिए साँस रोकें।"},"guide":{"es":"ah-GWAHN-teh lah rehs-pee-rah-SYOHN oon moh-MEHN-toh, por fah-BOR.","pinyin":"Qǐng zànshí bǐngzhù hūxī.","zh":"ching dzahn-shur bing-joo hoo-shee"}}
+{"id":"ekg_5","cat":"ekg","en":"Please hold your breath for a moment.","t":{"es":"Aguante la respiración un momento, por favor.","zh":"请暂时屏住呼吸。","vi":"Xin nín thở trong giây lát.","ar":"يرجى حبس أنفاسك للحظة.","tl":"Pigilin po muna ang hininga sandali.","fr":"Veuillez retenir votre respiration un instant.","pt":"Por favor, prenda a respiração por um momento.","ru":"Пожалуйста, ненадолго задержите дыхание.","ko":"잠시 숨을 참아 주세요.","hi":"कृपया एक पल के लिए साँस रोकें।"},"guide":{"es":"ah-GWAHN-teh lah rehs-pee-rah-SYOHN oon moh-MEHN-toh, por fah-BOR.","pinyin":"Qǐng zànshí bǐngzhù hūxī.","zh":"ching dzahn-shih bing-joo hoo-shee"}}
 ],
 "responses":[
 {"id":"patient_yes","en":"YES","t":{"es":"SÍ","zh":"是","vi":"CÓ","ar":"نعم","tl":"OO","fr":"OUI","pt":"SIM","ru":"ДА","ko":"예","hi":"हाँ"}},
 {"id":"patient_no","en":"NO","t":{"es":"NO","zh":"不是","vi":"KHÔNG","ar":"لا","tl":"HINDI","fr":"NON","pt":"NÃO","ru":"НЕТ","ko":"아니요","hi":"नहीं"}},
-{"id":"patient_dizzy","en":"I FEEL DIZZY / NAUSEOUS","t":{"es":"ME SIENTO MAREADO/A O CON NÁUSEAS","zh":"我感到头晕或恶心","vi":"TÔI BỊ CHÓNG MẶT / BUỒN NÔN","ar":"أشعر بالدوار / الغثيان","tl":"NAHIHILO / NASUSUKA AKO","fr":"J’AI DES VERTIGES / DES NAUSÉES","pt":"ESTOU TONTO/A / COM NÁUSEA","ru":"У МЕНЯ ГОЛОВОКРУЖЕНИЕ / ТОШНОТА","ko":"어지럽거나 메스꺼워요","hi":"मुझे चक्कर / मतली हो रही है"}},
+{"id":"patient_dizzy","en":"I FEEL DIZZY / NAUSEOUS","t":{"es":"Siento mareos o náuseas","zh":"我感到头晕或恶心","vi":"TÔI BỊ CHÓNG MẶT / BUỒN NÔN","ar":"أشعر بالدوار / الغثيان","tl":"Nahihilo ako o nasusuka","fr":"J’AI DES VERTIGES / DES NAUSÉES","pt":"ESTOU TONTO/A / COM NÁUSEA","ru":"У МЕНЯ ГОЛОВОКРУЖЕНИЕ / ТОШНОТА","ko":"어지럽거나 메스꺼워요","hi":"मुझे चक्कर / मतली हो रही है"}},
 {"id":"patient_interpreter","en":"I NEED AN INTERPRETER","t":{"es":"NECESITO UN INTÉRPRETE","zh":"我需要口译员","vi":"TÔI CẦN PHIÊN DỊCH VIÊN","ar":"أحتاج إلى مترجم شفهي","tl":"KAILANGAN KO NG INTERPRETER","fr":"J’AI BESOIN D’UN INTERPRÈTE","pt":"PRECISO DE UM INTÉRPRETE","ru":"МНЕ НУЖЕН ПЕРЕВОДЧИК","ko":"통역사가 필요해요","hi":"मुझे दुभाषिए की ज़रूरत है"}}
 ],
-"pain":{"es":["Sin dolor","Muy leve","Leve","Leve","Moderado","Moderado","Moderado","Intenso","Intenso","Muy intenso","El peor dolor"],"zh":["无痛","很轻","轻微","轻微","中等","中等","中等","严重","严重","非常严重","最严重"],"vi":["Không đau","Rất nhẹ","Nhẹ","Nhẹ","Vừa","Vừa","Vừa","Nặng","Nặng","Rất nặng","Đau nhất"],"ar":["لا ألم","خفيف جدًا","خفيف","خفيف","متوسط","متوسط","متوسط","شديد","شديد","شديد جدًا","أسوأ ألم"],"tl":["Walang sakit","Napakagaan","Banayad","Banayad","Katamtaman","Katamtaman","Katamtaman","Matindi","Matindi","Napakatindi","Pinakamatinding sakit"],"fr":["Aucune douleur","Très légère","Légère","Légère","Modérée","Modérée","Modérée","Forte","Forte","Très forte","Pire douleur"],"pt":["Sem dor","Muito leve","Leve","Leve","Moderada","Moderada","Moderada","Forte","Forte","Muito forte","Pior dor"],"ru":["Нет боли","Очень слабая","Слабая","Слабая","Умеренная","Умеренная","Умеренная","Сильная","Сильная","Очень сильная","Самая сильная боль"],"ko":["통증 없음","매우 약함","약함","약함","보통","보통","보통","심함","심함","매우 심함","가장 심한 통증"],"hi":["दर्द नहीं","बहुत हल्का","हल्का","हल्का","मध्यम","मध्यम","मध्यम","तेज़","तेज़","बहुत तेज़","सबसे तेज़ दर्द"]},
-"body":{"head":{"es":"cabeza","zh":"头部","vi":"đầu","ar":"الرأس","tl":"ulo","fr":"tête","pt":"cabeça","ru":"голова","ko":"머리","hi":"सिर"},"chest":{"es":"pecho","zh":"胸部","vi":"ngực","ar":"الصدر","tl":"dibdib","fr":"poitrine","pt":"peito","ru":"грудь","ko":"가슴","hi":"छाती"},"abdomen":{"es":"abdomen","zh":"腹部","vi":"bụng","ar":"البطن","tl":"tiyan","fr":"abdomen","pt":"abdômen","ru":"живот","ko":"복부","hi":"पेट"},"left arm":{"es":"brazo izquierdo","zh":"左臂","vi":"cánh tay trái","ar":"الذراع اليسرى","tl":"kaliwang braso","fr":"bras gauche","pt":"braço esquerdo","ru":"левая рука","ko":"왼팔","hi":"बायाँ हाथ"},"right arm":{"es":"brazo derecho","zh":"右臂","vi":"cánh tay phải","ar":"الذراع اليمنى","tl":"kanang braso","fr":"bras droit","pt":"braço direito","ru":"правая рука","ko":"오른팔","hi":"दायाँ हाथ"},"left leg":{"es":"pierna izquierda","zh":"左腿","vi":"chân trái","ar":"الساق اليسرى","tl":"kaliwang binti","fr":"jambe gauche","pt":"perna esquerda","ru":"левая нога","ko":"왼쪽 다리","hi":"बायाँ पैर"},"right leg":{"es":"pierna derecha","zh":"右腿","vi":"chân phải","ar":"الساق اليمنى","tl":"kanang binti","fr":"jambe droite","pt":"perna direita","ru":"правая нога","ko":"오른쪽 다리","hi":"दायाँ पैर"}},
+"pain":{
+"es":["Sin dolor","Muy leve","Leve","Leve","Moderado","Moderado","Moderado","Intenso","Intenso","Muy intenso","El peor dolor"],
+"zh":["无痛","很轻","轻微","轻微","中等","中等","中等","严重","严重","非常严重","最严重"],
+"vi":["Không đau","Rất nhẹ","Nhẹ","Nhẹ","Vừa","Vừa","Vừa","Nặng","Nặng","Rất nặng","Đau nhất"],
+"ar":["لا ألم","خفيف جدًا","خفيف","خفيف","متوسط","متوسط","متوسط","شديد","شديد","شديد جدًا","أسوأ ألم"],
+"tl":["Walang sakit","Napakagaan","Banayad","Banayad","Katamtaman","Katamtaman","Katamtaman","Matindi","Matindi","Napakatindi","Pinakamatinding sakit"],
+"fr":["Aucune douleur","Très légère","Légère","Légère","Modérée","Modérée","Modérée","Forte","Forte","Très forte","Pire douleur"],
+"pt":["Sem dor","Muito leve","Leve","Leve","Moderada","Moderada","Moderada","Forte","Forte","Muito forte","Pior dor"],
+"ru":["Нет боли","Очень слабая","Слабая","Слабая","Умеренная","Умеренная","Умеренная","Сильная","Сильная","Очень сильная","Самая сильная боль"],
+"ko":["통증 없음","매우 약함","약함","약함","보통","보통","보통","심함","심함","매우 심함","가장 심한 통증"],
+"hi":["दर्द नहीं","बहुत हल्का","हल्का","हल्का","मध्यम","मध्यम","मध्यम","तेज़","तेज़","बहुत तेज़","सबसे तेज़ दर्द"],
+"en":["No pain","Very mild","Mild","Mild","Moderate","Moderate","Moderate","Severe","Severe","Very severe","Worst pain"]
+},
+"body":{
+"head":{"es":"cabeza","zh":"头部","vi":"đầu","ar":"الرأس","tl":"ulo","fr":"tête","pt":"cabeça","ru":"голова","ko":"머리","hi":"सिर","en":"Head"},
+"chest":{"es":"pecho","zh":"胸部","vi":"ngực","ar":"الصدر","tl":"dibdib","fr":"poitrine","pt":"peito","ru":"грудь","ko":"가슴","hi":"छाती","en":"Chest"},
+"abdomen":{"es":"abdomen","zh":"腹部","vi":"bụng","ar":"البطن","tl":"tiyan","fr":"abdomen","pt":"abdômen","ru":"живот","ko":"복부","hi":"पेट","en":"Abdomen"},
+"left arm":{"es":"brazo izquierdo","zh":"左臂","vi":"cánh tay trái","ar":"الذراع اليسرى","tl":"kaliwang braso","fr":"bras gauche","pt":"braço esquerdo","ru":"левая рука","ko":"왼팔","hi":"बायाँ हाथ","en":"Left arm"},
+"right arm":{"es":"brazo derecho","zh":"右臂","vi":"cánh tay phải","ar":"الذراع اليمنى","tl":"kanang braso","fr":"bras droit","pt":"braço direito","ru":"правая рука","ko":"오른팔","hi":"दायाँ हाथ","en":"Right arm"},
+"left leg":{"es":"pierna izquierda","zh":"左腿","vi":"chân trái","ar":"الساق اليسرى","tl":"kaliwang binti","fr":"jambe gauche","pt":"perna esquerda","ru":"левая нога","ko":"왼쪽 다리","hi":"बायाँ पैर","en":"Left leg"},
+"right leg":{"es":"pierna derecha","zh":"右腿","vi":"chân phải","ar":"الساق اليمنى","tl":"kanang binti","fr":"jambe droite","pt":"perna direita","ru":"правая нога","ko":"오른쪽 다리","hi":"दायाँ पैर","en":"Right leg"}
+},
 "board":{
-"en":{"title":"Patient Response Board","pain":"How much pain do you have?","where":"Where does it hurt?","tap":"Tap a body area","number":"Tap a number from 0 to 10"},
-"es":{"title":"Panel de respuestas del paciente","pain":"¿Cuánto dolor tiene?","where":"¿Dónde le duele?","tap":"Toque una parte del cuerpo","number":"Toque un número del 0 al 10"},
-"zh":{"title":"患者回答板","pain":"您有多疼？","where":"您哪里疼？","tap":"请点按身体部位","number":"请点选 0 到 10 之间的一个数字"},
-"vi":{"title":"Bảng trả lời của bệnh nhân","pain":"Quý vị đau ở mức độ nào?","where":"Quý vị đau ở đâu?","tap":"Chạm vào vị trí đau trên cơ thể","number":"Chạm vào một số từ 0 đến 10"},
-"ar":{"title":"لوحة إجابات المريض","pain":"ما شدة الألم الذي تشعر به؟","where":"أين تشعر بالألم؟","tap":"اضغط على موضع الألم في الجسم","number":"اضغط على رقم من 0 إلى 10"},
-"tl":{"title":"Mga sagot ng pasyente","pain":"Gaano po katindi ang sakit na nararamdaman ninyo?","where":"Saan po ang masakit?","tap":"Pindutin ang bahagi ng katawan na masakit","number":"Pumili ng numero mula 0 hanggang 10"},
-"fr":{"title":"Tableau de réponses du patient","pain":"Quelle est l’intensité de votre douleur ?","where":"Où avez-vous mal ?","tap":"Touchez la zone douloureuse","number":"Touchez un nombre de 0 à 10"},
-"pt":{"title":"Painel de respostas do paciente","pain":"Qual é a intensidade da sua dor?","where":"Onde dói?","tap":"Toque na parte do corpo que dói","number":"Toque em um número de 0 a 10"},
-"ru":{"title":"Панель ответов пациента","pain":"Насколько сильная у вас боль?","where":"Где у вас болит?","tap":"Коснитесь места, где болит","number":"Нажмите на число от 0 до 10"},
-"ko":{"title":"환자 응답판","pain":"통증이 얼마나 심하신가요?","where":"어디가 아프신가요?","tap":"아픈 부위를 눌러 주세요","number":"0부터 10까지 숫자 하나를 눌러 주세요"},
-"hi":{"title":"मरीज़ के जवाब","pain":"आपको कितना दर्द हो रहा है?","where":"आपको कहाँ दर्द हो रहा है?","tap":"शरीर के उस हिस्से को छुएँ जहाँ दर्द है","number":"0 से 10 तक कोई एक संख्या चुनें"}
+"en":{"title":"Patient Response Board","pain":"How much pain do you have?","where":"Where does it hurt?","tap":"Tap a body area","number":"Tap a number from 0 to 10","name":"English","back":"Back","ready":"Offline ready","language":"Language","error":"Audio unavailable","left":"Patient’s left","right":"Patient’s right"},
+"es":{"title":"Panel de respuestas del paciente","pain":"¿Cuánto dolor tiene?","where":"¿Dónde le duele?","tap":"Toque una parte del cuerpo","number":"Toque un número del 0 al 10","name":"Español","back":"Volver","ready":"Sin conexión","language":"Idioma","error":"Audio no disponible","left":"Izquierda del paciente","right":"Derecha del paciente"},
+"zh":{"title":"患者回答板","pain":"您有多疼？","where":"您哪里疼？","tap":"请点按身体部位","number":"请点选 0 到 10 之间的一个数字","name":"普通话","back":"返回","ready":"可离线使用","language":"语言","error":"无法播放音频","left":"患者左侧","right":"患者右侧"},
+"vi":{"title":"Bảng trả lời của bệnh nhân","pain":"Quý vị đau ở mức độ nào?","where":"Quý vị đau ở đâu?","tap":"Chạm vào vị trí đau trên cơ thể","number":"Chạm vào một số từ 0 đến 10","name":"Tiếng Việt","back":"Quay lại","ready":"Dùng ngoại tuyến","language":"Ngôn ngữ","error":"Không phát được âm thanh","left":"Bên trái của bệnh nhân","right":"Bên phải của bệnh nhân"},
+"ar":{"title":"لوحة إجابات المريض","pain":"ما شدة الألم الذي تشعر به؟","where":"أين تشعر بالألم؟","tap":"اضغط على موضع الألم في الجسم","number":"اضغط على رقم من 0 إلى 10","name":"العربية","back":"رجوع","ready":"متاح دون اتصال","language":"اللغة","error":"الصوت غير متاح","left":"يسار المريض","right":"يمين المريض"},
+"tl":{"title":"Mga sagot ng pasyente","pain":"Gaano po katindi ang sakit na nararamdaman ninyo?","where":"Saan po ang masakit?","tap":"Pindutin ang bahagi ng katawan na masakit","number":"Pumili ng numero mula 0 hanggang 10","name":"Tagalog","back":"Bumalik","ready":"Gumagana offline","language":"Wika","error":"Hindi magamit ang audio","left":"Kaliwa ng pasyente","right":"Kanan ng pasyente"},
+"fr":{"title":"Tableau de réponses du patient","pain":"Quelle est l’intensité de votre douleur ?","where":"Où avez-vous mal ?","tap":"Touchez la zone douloureuse","number":"Touchez un nombre de 0 à 10","name":"Français","back":"Retour","ready":"Disponible hors ligne","language":"Langue","error":"Audio indisponible","left":"Gauche du patient","right":"Droite du patient"},
+"pt":{"title":"Painel de respostas do paciente","pain":"Qual é a intensidade da sua dor?","where":"Onde dói?","tap":"Toque na parte do corpo que dói","number":"Toque em um número de 0 a 10","name":"Português","back":"Voltar","ready":"Disponível offline","language":"Idioma","error":"Áudio indisponível","left":"Esquerda do paciente","right":"Direita do paciente"},
+"ru":{"title":"Панель ответов пациента","pain":"Насколько сильная у вас боль?","where":"Где у вас болит?","tap":"Коснитесь места, где болит","number":"Нажмите на число от 0 до 10","name":"Русский","back":"Назад","ready":"Доступно офлайн","language":"Язык","error":"Звук недоступен","left":"Слева у пациента","right":"Справа у пациента"},
+"ko":{"title":"환자 응답판","pain":"통증이 얼마나 심하신가요?","where":"어디가 아프신가요?","tap":"아픈 부위를 눌러 주세요","number":"0부터 10까지 숫자 하나를 눌러 주세요","name":"한국어","back":"뒤로","ready":"오프라인 사용 가능","language":"언어","error":"오디오를 재생할 수 없습니다","left":"환자의 왼쪽","right":"환자의 오른쪽"},
+"hi":{"title":"मरीज़ के जवाब","pain":"आपको कितना दर्द हो रहा है?","where":"आपको कहाँ दर्द हो रहा है?","tap":"शरीर के उस हिस्से को छुएँ जहाँ दर्द है","number":"0 से 10 तक कोई एक संख्या चुनें","name":"हिन्दी","back":"वापस","ready":"ऑफ़लाइन उपलब्ध","language":"भाषा","error":"ऑडियो उपलब्ध नहीं है","left":"मरीज़ की बाईं तरफ़","right":"मरीज़ की दाईं तरफ़"}
 }}
 </script>
 <script>
@@ -88,10 +147,12 @@
   ];
   const billing = window.ClinicBilling;
   // Older releases used the same flag for purchases and free demos. Never trust it.
-  localStorage.removeItem('clinicbridge_pro_unlocked');
+  const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  const save = (key, value) => { try { localStorage.setItem(key, value); } catch { toast('Preferences unavailable'); } };
+  try { localStorage.removeItem('clinicbridge_pro_unlocked'); } catch { /* private browsing */ }
   const owned = () => billing?.isPro?.() === true;
-  const preferred = () => PHRASE_DATA.languages.includes(localStorage.getItem('cb_lang'))
-    ? localStorage.getItem('cb_lang') : 'es';
+  const preferred = () => PHRASE_DATA.languages.includes(read('cb_lang'))
+    ? read('cb_lang') : 'es';
   let lang = owned() ? preferred() : 'es';
   let requestedLang = null;
   let categoryId = null;
@@ -99,7 +160,11 @@
   let expandedPhrase = null;
   let audio = null;
   let toastTimer;
-  const favorites = new Set(JSON.parse(localStorage.getItem('cb_favorites') || '[]'));
+  const favorites = new Set();
+  try {
+    const ids = JSON.parse(read('cb_favorites'));
+    if (Array.isArray(ids)) ids.filter(id => phrases.some(p => p.id === id)).forEach(id => favorites.add(id));
+  } catch { /* Ignore corrupt legacy preferences. */ }
   const locale = () => langs.find(([id]) => id === lang)[3];
   const icon = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><path d="M12 24h24M24 12v24M14 34c4-5 7-7 10-7s7 2 10 7"/></svg>';
 
@@ -110,37 +175,68 @@
     toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2800);
   }
 
+  // A clip owns its callbacks. Late completions cannot stop a newer clip.
   function stopAudio() {
-    if (audio) {
-      audio.onerror = audio.onended = null;
-      audio.pause();
-      audio = null;
+    const session = audio;
+    if (!session) return;
+    audio = null;
+    clearTimeout(session.timer);
+    session.button?.removeAttribute('aria-busy');
+    if (session.player) {
+      session.player.onerror = session.player.onended = null;
+      session.player.pause();
     }
-    window.speechSynthesis?.cancel();
+    if (session.native) void billing.stop();
+    if (session.utterance) window.speechSynthesis?.cancel();
   }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopAudio(); });
+  window.addEventListener('pagehide', stopAudio);
 
-  function say(id, text) {
+  function say(id, text, button) {
     stopAudio();
-    const player = new Audio('./audio/' + lang + '/' + id + '.mp3');
-    audio = player;
-    const fallback = () => {
-      if (audio !== player) return; // Ignore stale errors and duplicate play() rejections.
-      audio = null;
-      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return toast('Audio unavailable');
-      const speech = new SpeechSynthesisUtterance(text);
-      speech.lang = locale();
-      speechSynthesis.speak(speech);
+    const order = $('voiceMode').value === 'speech' ? ['speech','clip'] : ['clip','speech'];
+    const playNext = () => {
+      const mode = order.shift();
+      if (!mode) {
+        toast(onBoard ? board[lang].error + ' · ' + board.en.error : board.en.error);
+        return;
+      }
+      const session = { button };
+      audio = session;
+      button?.setAttribute('aria-busy','true');
+      const done = () => { if (audio === session) stopAudio(); };
+      const fail = () => {
+        if (audio !== session) return;
+        stopAudio();
+        playNext();
+      };
+      session.timer = setTimeout(fail, 18000);
+      try {
+        if (mode === 'clip') {
+          const player = session.player = new Audio('./audio/' + lang + '/' + id + '.mp3');
+          player.onerror = fail;
+          player.onended = done;
+          player.play().catch(fail);
+        } else if (billing?.isNative?.()) {
+          session.native = true;
+          billing.speak(text, locale()).then(done, fail);
+        } else if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+          const speech = session.utterance = new SpeechSynthesisUtterance(text);
+          speech.lang = locale();
+          speech.onend = done;
+          speech.onerror = fail;
+          speechSynthesis.speak(speech);
+        } else fail();
+      } catch { fail(); }
     };
-    player.onerror = fallback;
-    player.onended = () => { if (audio === player) audio = null; };
-    player.play().catch(fallback);
+    playNext();
   }
 
   function renderLanguages() {
     const offset = $('languages').scrollLeft;
     $('languages').innerHTML = langs.map(([code,flag,name]) =>
       `<button class="lang ${code === lang ? 'active' : ''}" aria-pressed="${code === lang}" data-lang="${code}">
-        ${flag} ${name}${code === 'es' ? '' : '<span class="protag">Pro</span>'}${code === lang ? ' ✓' : ''}
+        ${flag} ${onBoard ? pair(board[code].name,name) : name}${code === 'es' ? '' : '<span class="protag">Pro</span>'}${code === lang ? ' ✓' : ''}
       </button>`).join('');
     $('languages').scrollLeft = offset;
   }
@@ -148,13 +244,11 @@
   function setLanguage(code) {
     if (!PHRASE_DATA.languages.includes(code)) return;
     if (code !== 'es' && !owned()) {
-      requestedLang = code;
-      $('billingStatus').textContent = 'Spanish is free. Purchases are handled by Google Play.';
-      $('proModal').classList.add('open');
+      openDialog('proModal', {language: code});
       return;
     }
     lang = code;
-    localStorage.setItem('cb_lang', lang);
+    save('cb_lang', lang);
     render();
   }
   $('languages').onclick = e => {
@@ -173,7 +267,7 @@
   function phonetic(p) {
     if (lang === 'es') return `<b>Pronunciation · stress in CAPS</b>${p.guide.es}`;
     if (lang === 'zh') return `<b>Pinyin</b><span lang="zh-Latn">${p.guide.pinyin}</span>
-      <b>Sound it out</b>${p.guide.zh}`;
+      <b>Sound it out · ü = “ee” with rounded lips</b>${p.guide.zh}`;
     return 'Tap Play Audio to hear the pronunciation.';
   }
 
@@ -196,12 +290,12 @@
     const button = e.target.closest('button');
     if (!button) return;
     const p = phrases.find(item => item.id === button.closest('article').dataset.id);
-    if (button.matches('.play')) return say(p.id, p.t[lang]);
-    if (button.matches('.show')) return showPhrase(p);
+    if (button.matches('.play')) return say(p.id, p.t[lang], button);
+    if (button.matches('.show')) return openDialog('showcase', {phrase:p.id});
     // Keep the category, scroll position, playing clip and all other cards intact.
     if (favorites.has(p.id)) favorites.delete(p.id);
     else favorites.add(p.id);
-    localStorage.setItem('cb_favorites', JSON.stringify([...favorites]));
+    save('cb_favorites', JSON.stringify([...favorites]));
     button.textContent = favorites.has(p.id) ? '★' : '☆';
     button.setAttribute('aria-pressed', String(favorites.has(p.id)));
     renderFavorites();
@@ -216,7 +310,7 @@
   }
   $('favorites').onclick = e => {
     const p = phrases.find(item => item.id === e.target.dataset.fav);
-    if (p) say(p.id, p.t[lang]);
+    if (p) say(p.id, p.t[lang], e.target);
   };
 
   function showPhrase(p) {
@@ -227,22 +321,17 @@
     $('showTranslated').dir = 'auto';
     $('showTranslated').textContent = p.t[lang];
     $('showPhon').innerHTML = phonetic(p);
-    $('showcase').classList.add('open');
+    $('showcase').scrollTop = 0;
   }
   $('showAudio').onclick = () => {
-    if (expandedPhrase) say(expandedPhrase.id, expandedPhrase.t[lang]);
+    if (expandedPhrase) say(expandedPhrase.id, expandedPhrase.t[lang], $('showAudio'));
   };
-  function closePhrase() {
-    expandedPhrase = null;
-    $('showcase').classList.remove('open');
-    stopAudio();
+  function pair(local, english) {
+    return `<span lang="${locale()}" dir="auto">${local}</span><small lang="en" dir="ltr">${english}</small>`;
   }
-  $('closeShow').onclick = closePhrase;
-
   function bilingual(id, key) {
-    const el = $(id);
-    el.classList.add('bilingual');
-    el.innerHTML = `<span lang="${locale()}" dir="auto">${board[lang][key]}</span><small lang="en">${board.en[key]}</small>`;
+    $(id).classList.add('bilingual');
+    $(id).innerHTML = pair(board[lang][key], board.en[key]);
   }
   function renderBoard() {
     bilingual('boardTitle','title');
@@ -250,34 +339,48 @@
     bilingual('whereQuestion','where');
     bilingual('bodyLabel','tap');
     bilingual('painLabel','number');
+    bilingual('rightSide','right');
+    bilingual('leftSide','left');
     const faces = ['😃','🙂','🙂','😐','😕','😟','😣','😖','😫','😭','😱'];
     $('painScale').innerHTML = faces.map((f,i) =>
-      `<button class="pain" data-pain="${i}" aria-label="${i} — ${pain[lang][i]}">${f}<div class="painnum">${i}</div></button>`).join('');
+      `<button class="pain" data-pain="${i}" aria-pressed="false" aria-label="${i} — ${pain[lang][i]} · ${pain.en[i]}">${f}<div class="painnum">${i}</div></button>`).join('');
     $('painScale').onclick = e => {
       const b = e.target.closest('[data-pain]');
       if (!b) return;
-      document.querySelector('.pain.selected')?.classList.remove('selected');
-      b.classList.add('selected');
+      document.querySelectorAll('.pain').forEach(el => {
+        el.classList.toggle('selected', el === b);
+        el.setAttribute('aria-pressed', String(el === b));
+      });
       const i = Number(b.dataset.pain);
-      const label = pain[lang][i];
-      $('painLabel').textContent = `${i}/10 — ${label}`;
-      say('pain_' + i, i + ', ' + label);
+      $('painLabel').innerHTML = pair(`${i}/10 — ${pain[lang][i]}`, pain.en[i]);
+      say('pain_' + i, i + ', ' + pain[lang][i], b);
     };
-    document.querySelectorAll('.part').forEach(part => {
-      part.classList.remove('active');
+    const parts = document.querySelectorAll('.part');
+    parts.forEach(part => {
       const name = part.dataset.body;
+      part.classList.remove('active');
+      part.setAttribute('role','button');
+      part.setAttribute('tabindex','0');
+      part.setAttribute('aria-pressed','false');
+      part.setAttribute('aria-label',body[name][lang] + ' · ' + body[name].en);
       part.onclick = () => {
-        document.querySelector('.part.active')?.classList.remove('active');
-        part.classList.add('active');
-        $('bodyLabel').textContent = body[name][lang];
-        say('body_' + name.replace(' ','_'), body[name][lang]);
+        parts.forEach(el => {
+          el.classList.toggle('active', el === part);
+          el.setAttribute('aria-pressed', String(el === part));
+        });
+        $('bodyLabel').innerHTML = pair(body[name][lang], body[name].en);
+        say('body_' + name.replace(' ','_'), body[name][lang], part);
+      };
+      part.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); part.onclick(); }
       };
     });
     $('responses').innerHTML = responses.map((r,i) =>
-      `<button class="response ${['yes','no','dizzy','interp'][i]}" data-response="${r.id}" lang="${locale()}" dir="auto">${r.t[lang]}</button>`).join('');
+      `<button class="response ${['yes','no','dizzy','interp'][i]}" data-response="${r.id}">${pair(r.t[lang],r.en)}</button>`).join('');
     $('responses').onclick = e => {
-      const r = responses.find(item => item.id === e.target.dataset.response);
-      if (r) say(r.id, r.t[lang]);
+      const b = e.target.closest('[data-response]');
+      const r = responses.find(item => item.id === b?.dataset.response);
+      if (r) say(r.id, r.t[lang], b);
     };
   }
 
@@ -288,75 +391,109 @@
     $('home').classList.toggle('hidden', onBoard || !!categoryId);
     $('patientView').classList.toggle('hidden', !onBoard);
     $('phraseView').classList.toggle('hidden', !categoryId);
-    $('flipBtn').textContent = onBoard ? '← Back to phrases' : 'Patient Flip-Card';
+    $('settingsBtn').hidden = onBoard;
+    $('flipBtn').innerHTML = onBoard ? pair('← ' + board[lang].back,board.en.back) : 'Patient Flip-Card';
+    $('offline').innerHTML = onBoard ? pair(board[lang].ready,board.en.ready) : '● OFFLINE READY';
+    $('languages').setAttribute('aria-label',onBoard ? board[lang].language + ' · Language' : 'Languages');
     if (onBoard) renderBoard();
     if (categoryId) renderPhrases();
     if (expandedPhrase) showPhrase(expandedPhrase);
+    $('accessState').textContent = owned() ? 'ClinicBridge Pro is active.' : 'Spanish is free. Already purchased Pro?';
   }
 
-  // Keep at most one app history entry above home, including category → board.
-  function showPage(page) {
-    closePhrase();
-    closeModal();
-    onBoard = page === 'board';
-    categoryId = cats.some(([id]) => page === id) ? page : null;
-    render();
-    window.scrollTo(0,0);
+  // All views share one history. An overlay adds one entry and preserves the
+  // category DOM, scroll position and selected patient response underneath.
+  let route = {page:'home', dialog:null};
+  let moving = false;
+  function display(next) {
+    stopAudio();
+    moving = false;
+    const pageChanged = next.page !== route.page;
+    route = next;
+    expandedPhrase = null;
+    requestedLang = next.language || null;
+    for (const id of ['settings','proModal','showcase']) {
+      $(id).classList.toggle('open', next.dialog === id);
+    }
+    for (const el of document.querySelectorAll('.app > header,.app > nav,.app > main')) {
+      el.inert = !!next.dialog;
+    }
+    if (pageChanged) {
+      onBoard = next.page === 'board';
+      categoryId = cats.some(([id]) => next.page === id) ? next.page : null;
+      render();
+      window.scrollTo(0,0);
+    }
+    if (next.dialog === 'showcase') showPhrase(phrases.find(p => p.id === next.phrase));
+    if (next.dialog === 'proModal') {
+      $('billingStatus').textContent = 'Spanish is free. Purchases are handled by Google Play.';
+      if (owned()) back();
+    }
+    if (next.dialog === 'settings') $('settingsStatus').textContent = '';
+    if (next.dialog) $(next.dialog).querySelector('.close').focus({preventScroll:true});
   }
-  function navigate(page) {
-    if (onBoard || categoryId) history.replaceState({page}, '');
-    else history.pushState({page}, '');
-    showPage(page);
+  function push(next) {
+    if (moving || route.dialog) return;
+    history.pushState(next,'');
+    display(next);
   }
-  function closeModal() {
-    requestedLang = null;
-    $('proModal').classList.remove('open');
-  }
+  function navigate(page) { push({page, dialog:null}); }
+  function openDialog(dialog, extras = {}) { push({page:route.page, dialog, ...extras}); }
   function back() {
-    if ($('proModal').classList.contains('open')) closeModal();
-    else if (expandedPhrase) closePhrase();
-    else if (onBoard || categoryId) history.back();
-    else return false;
+    if (moving) return true;
+    if (!route.dialog && route.page === 'home') {
+      if (audio) { stopAudio(); return true; }
+      return false;
+    }
+    moving = true;
+    history.back();
     return true;
   }
-  history.replaceState({page:'home'}, '');
-  window.addEventListener('popstate', e => showPage(e.state?.page));
+  history.replaceState(route,'');
+  window.addEventListener('popstate', e => display(e.state || {page:'home'}));
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && back()) e.preventDefault(); });
   $('flipBtn').onclick = () => onBoard ? back() : navigate('board');
-  $('backBtn').onclick = back;
-  $('closeModal').onclick = closeModal;
+  $('settingsBtn').onclick = () => openDialog('settings');
+  for (const id of ['backBtn','closeModal','closeSettings','closeShow']) $(id).onclick = back;
   billing?.onBack?.(back);
+  $('voiceMode').value = read('cb_audio') === 'speech' ? 'speech' : 'recording';
+  $('voiceMode').onchange = e => { stopAudio(); save('cb_audio',e.target.value); };
 
+  const messages = {
+    pending:'Payment pending. Pro will activate after Google Play confirms your payment.',
+    cancelled:'Purchase cancelled. You can try again anytime.',
+    timeout:'Google Play timed out. Check your connection and use Restore Purchases before buying again.',
+    unavailable:'Google Play is unavailable. Check your connection and try Restore Purchases.',
+    android:'Purchases require the Android app and Google Play.',
+    invalid:'Google Play purchase could not be verified. Please restore from the purchasing account.',
+    ackRetry:'Payment received. Please reconnect and tap Restore Purchases to finish activation.',
+    absent:'No active Pro purchase found for this Google Play account.',
+    owned:'ClinicBridge Pro is active.'
+  };
+  function status(code) {
+    const text = messages[code] || messages.unavailable;
+    $('billingStatus').textContent = $('settingsStatus').textContent = text;
+  }
   async function checkout(action) {
-    if (!billing?.isNative?.()) {
-      $('billingStatus').textContent = 'Purchases require the Android app and Google Play.';
-      return;
-    }
-    $('unlockBtn').disabled = $('restoreBtn').disabled = true;
-    $('billingStatus').textContent = 'Checking with Google Play…';
-    try {
-      await billing[action]();
-      if (!owned()) $('billingStatus').textContent = action === 'restore'
-        ? 'No active Pro purchase found for this Google Play account.'
-        : 'Waiting for Google Play to confirm payment.';
-    } catch (error) {
-      $('billingStatus').textContent = error.message || 'Could not reach Google Play. Please try again.';
-    } finally {
-      $('unlockBtn').disabled = $('restoreBtn').disabled = false;
-    }
+    const buttons = [$('unlockBtn'),$('restoreBtn'),$('settingsRestore')];
+    buttons.forEach(b => { b.disabled = true; });
+    $('billingStatus').textContent = $('settingsStatus').textContent = 'Checking with Google Play…';
+    try { status(billing ? await billing[action]() : 'android'); }
+    catch { status('unavailable'); }
+    finally { buttons.forEach(b => { b.disabled = false; }); }
   }
   $('unlockBtn').onclick = () => checkout('purchase');
-  $('restoreBtn').onclick = () => checkout('restore');
+  $('restoreBtn').onclick = $('settingsRestore').onclick = () => checkout('restore');
+  billing?.onStatus?.(status);
   billing?.onChange?.(() => {
     const next = owned() ? requestedLang || preferred() : 'es';
-    if (owned() && requestedLang) toast('ClinicBridge Pro unlocked');
-    closeModal();
-    closePhrase();
+    if (owned() && requestedLang) {
+      toast('ClinicBridge Pro unlocked');
+      back();
+    }
     setLanguage(next);
   });
   render();
-  billing?.initialize?.().catch(() => {
-    $('billingStatus').textContent = 'Google Play unavailable. Please try again later.';
-  });
+  billing?.initialize?.()?.catch(() => status('unavailable'));
 })();
-
 </script></body></html>
